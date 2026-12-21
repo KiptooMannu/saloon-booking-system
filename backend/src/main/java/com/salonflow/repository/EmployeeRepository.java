@@ -13,11 +13,9 @@ import org.springframework.data.repository.query.Param;
 public interface EmployeeRepository extends JpaRepository<EmployeeEntity, String> {
     Optional<EmployeeEntity> findByUserId(String userId);
 
-    @EntityGraph(attributePaths = {"services", "workingHours", "timeOff"})
     List<EmployeeEntity> findByActiveTrueOrderByFullNameAsc();
 
     @Override
-    @EntityGraph(attributePaths = {"services", "workingHours", "timeOff"})
     List<EmployeeEntity> findAll();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
