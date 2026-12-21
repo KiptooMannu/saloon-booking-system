@@ -1,0 +1,362 @@
+<app-page-breadcrumb pageTitle="Appointment Calendar & Walk-ins" />
+
+@if (noticeMsg()) {
+  <div class="mb-5">
+    <app-alert variant="success" title="Updated" [message]="noticeMsg()" />
+  </div>
+}
+@if (errorMsg()) {
+  <div class="mb-5">
+    <app-alert variant="error" title="Error" [message]="errorMsg()" />
+  </div>
+}
+
+<div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+  <!-- Filters & Actions Toolbar -->
+  <div class="flex flex-col gap-4 border-b border-gray-100 pb-5 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <select
+        [ngModel]="filterEmployeeId()"
+        (ngModelChange)="filterEmployeeId.set($event)"
+        class="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="ALL">All Specialists</option>
+        @for (emp of employees(); track emp.id) {
+          <option [value]="emp.id">{{ emp.fullName }}</option>
+        }
+      </select>
+
+      <select
+        [ngModel]="filterServiceId()"
+        (ngModelChange)="filterServiceId.set($event)"
+        class="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="ALL">All Services</option>
+        @for (srv of services(); track srv.id) {
+          <option [value]="srv.id">{{ srv.name }}</option>
+        }
+      </select>
+
+      <select
+        [ngModel]="filterStatus()"
+        (ngModelChange)="filterStatus.set($event)"
+        class="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="ALL">All Statuses</option>
+        <option value="PENDING">Pending</option>
+        <option value="CONFIRMED">Confirmed</option>
+        <option value="IN_PROGRESS">In Progress</option>
+        <option value="COMPLETED">Completed</option>
+        <option value="CANCELLED">Cancelled</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="NO_SHOW">No-show</option>
+      </select>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <div class="inline-flex rounded-lg border border-gray-200 p-0.5 dark:border-gray-800">
+        <button
+          type="button"
+          (click)="changeView('timeGridDay')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium"
+          [ngClass]="currentView() === 'timeGridDay' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'"
+        >
+          Day
+        </button>
+        <button
+          type="button"
+          (click)="changeView('timeGridWeek')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium"
+          [ngClass]="currentView() === 'timeGridWeek' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'"
+        >
+          Week
+        </button>
+        <button
+          type="button"
+          (click)="changeView('dayGridMonth')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium"
+          [ngClass]="currentView() === 'dayGridMonth' ? 'bg-brand-500 text-white' : 'text-gray-600 dark:text-gray-300'"
+        >
+          Month
+        </button>
+      </div>
+
+      <button app-button variant="outline" size="sm" type="button" (click)="openNewBookingModal(undefined, false)">
+        + Booking
+      </button>
+      <button app-button size="sm" type="button" (click)="openNewBookingModal(undefined, true)">
+        + Walk-in
+      </button>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="mt-4 flex flex-wrap items-center gap-4 text-xs text-gray-600 dark:text-gray-400">
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-orange-500"></span>Pending</span>
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-green-500"></span>Confirmed</span>
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-blue-500"></span>In Progress</span>
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-brand-500"></span>Completed</span>
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-error-500"></span>Cancelled / Rejected / No-show</span>
+  </div>
+
+  <div class="custom-calendar mt-4">
+    <full-calendar #calendar [options]="calendarOptions" />
+  </div>
+</div>
+
+<!-- Appointment Detail & Action Modal -->
+@if (selectedAppointment(); as apt) {
+  @let pay = getPaymentSummary(apt);
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="selectedAppointment.set(null)"></div>
+    <div
+      class="relative z-10 w-full max-w-lg rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4 border-b border-gray-100 pb-4 dark:border-gray-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-brand-600 dark:text-brand-400">{{ apt.bookingReference }}</span>
+            <app-badge [color]="getStatusColor(apt.status)" size="sm">{{ getStatusLabel(apt.status) }}</app-badge>
+            @if (apt.isWalkIn) {
+              <app-badge color="info" size="sm">Walk-in</app-badge>
+            }
+          </div>
+          <h3 class="mt-1.5 text-lg font-semibold text-gray-900 dark:text-white">
+            {{ getServiceName(apt.serviceId) }}
+          </h3>
+        </div>
+        <button type="button" (click)="selectedAppointment.set(null)" class="text-gray-400">✕</button>
+      </div>
+
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Customer</dt>
+          <dd class="font-medium text-gray-900 dark:text-white">{{ getCustomerName(apt.customerId) }} ({{ getCustomerPhone(apt.customerId) }})</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Specialist</dt>
+          <dd class="font-medium text-gray-900 dark:text-white">{{ getEmployeeName(apt.employeeId) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Schedule</dt>
+          <dd class="font-medium text-gray-900 dark:text-white">{{ apt.date }} · {{ apt.startTime }} - {{ apt.endTime }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Payment</dt>
+          <dd class="flex items-center gap-2">
+            <app-badge [color]="getPayColor(pay.paymentStatus)" size="sm">{{ getPayLabel(pay.paymentStatus) }}</app-badge>
+            <span class="font-semibold text-gray-900 dark:text-white tabular-nums">{{ formatKes(pay.paidAmountKes) }} / {{ formatKes(pay.totalPriceKes) }}</span>
+          </dd>
+        </div>
+        @if (apt.notes) {
+          <div class="rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-950 dark:text-gray-400">
+            Notes: {{ apt.notes }}
+          </div>
+        }
+      </dl>
+
+      <!-- Reschedule Inline Panel -->
+      @if (rescheduleMode()) {
+        <div class="mt-4 space-y-3 rounded-2xl border border-gray-200 p-4 dark:border-gray-800">
+          <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Reschedule Slot</p>
+          <input
+            app-input
+            type="date"
+            [ngModel]="rescheduleDate()"
+            (ngModelChange)="rescheduleDate.set($event); loadRescheduleSlots()"
+          />
+          <div class="grid grid-cols-3 gap-2">
+            @for (slot of rescheduleSlots(); track slot.startTime) {
+              <button
+                type="button"
+                (click)="rescheduleTime.set(slot.startTime)"
+                class="rounded-lg border px-2 py-1.5 text-xs font-medium"
+                [ngClass]="rescheduleTime() === slot.startTime ? 'border-brand-500 bg-brand-500 text-white' : 'border-gray-200 dark:border-gray-700'"
+              >
+                {{ slot.startTime }}
+              </button>
+            }
+          </div>
+          <div class="flex justify-end gap-2">
+            <button app-button size="xs" variant="outline" type="button" (click)="rescheduleMode.set(false)">Cancel</button>
+            <button app-button size="xs" type="button" [disabled]="!rescheduleTime()" (click)="confirmReschedule()">Save New Time</button>
+          </div>
+        </div>
+      }
+
+      @if (getAllowedTransitions(apt.status).length > 0) {
+        <div class="mt-5 border-t border-gray-100 pt-4 dark:border-gray-800">
+          <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">
+            Optional note (recorded on cancellation or rejection)
+          </label>
+          <input
+            app-input
+            type="text"
+            [ngModel]="cancelReason()"
+            (ngModelChange)="cancelReason.set($event)"
+            placeholder="Reason or note..."
+            className="mb-3"
+          />
+
+          <div class="flex flex-wrap gap-2">
+            @for (nextStatus of getAllowedTransitions(apt.status); track nextStatus) {
+              <button
+                app-button
+                size="sm"
+                [variant]="nextStatus === 'CANCELLED' || nextStatus === 'REJECTED' || nextStatus === 'NO_SHOW' ? 'destructive' : 'primary'"
+                type="button"
+                (click)="transitionSelectedStatus(nextStatus)"
+              >
+                Mark {{ getStatusLabel(nextStatus) }}
+              </button>
+            }
+            @if ((apt.status === 'PENDING' || apt.status === 'CONFIRMED') && !rescheduleMode()) {
+              <button app-button size="sm" variant="outline" type="button" (click)="openRescheduleSection()">
+                Reschedule
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
+        <a
+          routerLink="/admin/payments"
+          class="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+        >
+          Go to Payment Ledger
+        </a>
+        <button app-button variant="outline" size="sm" type="button" (click)="selectedAppointment.set(null)">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Walk-in / New Booking Modal -->
+@if (isWalkInModalOpen()) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isWalkInModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-xl rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+          {{ walkInForm.controls.isWalkIn.value ? 'Register Walk-in Appointment' : 'Create Admin Booking' }}
+        </h3>
+        <button type="button" (click)="isWalkInModalOpen.set(false)" class="text-gray-400">✕</button>
+      </div>
+
+      <form [formGroup]="walkInForm" (ngSubmit)="submitWalkInOrBooking()" class="mt-4 space-y-4">
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="walkInMode.set('EXISTING')"
+            class="flex-1 rounded-lg py-2 text-xs font-semibold"
+            [ngClass]="walkInMode() === 'EXISTING' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'"
+          >
+            Existing Customer
+          </button>
+          <button
+            type="button"
+            (click)="walkInMode.set('NEW')"
+            class="flex-1 rounded-lg py-2 text-xs font-semibold"
+            [ngClass]="walkInMode() === 'NEW' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'"
+          >
+            Register New Customer
+          </button>
+        </div>
+
+        @if (walkInMode() === 'EXISTING') {
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Customer</label>
+            <select
+              formControlName="existingCustomerId"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              @for (cust of customers(); track cust.id) {
+                <option [value]="cust.id">{{ cust.fullName }} ({{ cust.phone }})</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input app-input type="text" formControlName="newCustomerName" placeholder="Full Name *" />
+            <input app-input type="tel" formControlName="newCustomerPhone" placeholder="Phone *" />
+            <input app-input type="email" formControlName="newCustomerEmail" placeholder="Email (optional)" />
+          </div>
+        }
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Service</label>
+            <select
+              formControlName="serviceId"
+              (change)="refreshWalkInSlots()"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              @for (srv of services(); track srv.id) {
+                @if (srv.active) {
+                  <option [value]="srv.id">{{ srv.name }} ({{ formatKes(srv.priceKes) }})</option>
+                }
+              }
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Specialist</label>
+            <select
+              formControlName="employeeId"
+              (change)="refreshWalkInSlots()"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              <option value="ANY">Any Available Specialist</option>
+              @for (emp of employees(); track emp.id) {
+                @if (emp.active) {
+                  <option [value]="emp.id">{{ emp.fullName }}</option>
+                }
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Date</label>
+            <input app-input type="date" formControlName="date" (change)="refreshWalkInSlots()" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Available Slot</label>
+            <select
+              formControlName="startTime"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              @for (slot of walkInSlots(); track slot.startTime) {
+                <option [value]="slot.startTime">{{ slot.startTime }} - {{ slot.endTime }}</option>
+              } @empty {
+                <option value="">No open slots</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (walkInSlots().length === 0 && walkInUnavailableReason()) {
+          <p class="text-xs text-error-500">{{ walkInUnavailableReason() }}</p>
+        }
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Notes</label>
+          <input app-input type="text" formControlName="notes" placeholder="Optional visit notes..." />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button app-button variant="outline" type="button" (click)="isWalkInModalOpen.set(false)">Cancel</button>
+          <button app-button type="submit" [disabled]="walkInSlots().length === 0">Create Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

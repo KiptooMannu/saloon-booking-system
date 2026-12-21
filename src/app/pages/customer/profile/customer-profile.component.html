@@ -1,0 +1,80 @@
+<app-page-breadcrumb pageTitle="My Profile" />
+
+@if (savedNotice()) {
+  <div class="mb-5">
+    <app-alert variant="success" title="Profile Updated" [message]="savedNotice()" />
+  </div>
+}
+
+<div class="max-w-2xl rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="flex items-center gap-4 border-b border-gray-100 pb-5 dark:border-gray-800">
+    <img
+      [src]="user()?.avatarUrl || '/images/user/user-05.jpg'"
+      [alt]="user()?.fullName || 'Customer'"
+      class="size-16 rounded-full border border-gray-200 object-cover dark:border-gray-700"
+    />
+    <div>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ user()?.fullName }}</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Member since {{ customerRecord()?.registrationDate || (user()?.createdAt | date: 'mediumDate') }}
+      </p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="saveProfile()" class="mt-6 space-y-5">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label for="prof-name" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Full Name <span class="text-error-500">*</span>
+        </label>
+        <input app-input id="prof-name" type="text" formControlName="fullName" />
+      </div>
+      <div>
+        <label for="prof-phone" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          Phone Number <span class="text-error-500">*</span>
+        </label>
+        <input app-input id="prof-phone" type="tel" formControlName="phone" />
+      </div>
+    </div>
+
+    <div>
+      <label for="prof-email" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Email Address
+      </label>
+      <input app-input id="prof-email" type="email" formControlName="email" />
+    </div>
+
+    <div>
+      <label for="prof-stylist" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Preferred Specialist
+      </label>
+      <select
+        id="prof-stylist"
+        formControlName="preferredEmployeeId"
+        class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="">No preference (Any available)</option>
+        @for (emp of employees(); track emp.id) {
+          <option [value]="emp.id">{{ emp.fullName }} ({{ emp.specialization }})</option>
+        }
+      </select>
+    </div>
+
+    <div>
+      <label for="prof-notes" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        Styling &amp; Care Preferences
+      </label>
+      <textarea
+        id="prof-notes"
+        rows="3"
+        formControlName="preferences"
+        placeholder="e.g., sensitive scalp, preferred slot time, color preferences..."
+        class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      ></textarea>
+    </div>
+
+    <div class="flex justify-end">
+      <button app-button type="submit">Save Changes</button>
+    </div>
+  </form>
+</div>

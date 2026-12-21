@@ -1,0 +1,438 @@
+<div class="min-h-screen bg-gray-50 dark:bg-gray-950">
+  <app-public-header />
+
+  <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    @if (confirmedAppointment(); as booked) {
+      <div class="rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="mx-auto flex size-16 items-center justify-center rounded-full bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-400">
+          <svg class="size-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        </div>
+
+        <h1 class="mt-5 text-2xl font-bold text-gray-900 dark:text-white">
+          {{ booked.status === 'CONFIRMED' ? 'Appointment Confirmed!' : 'Booking Request Submitted!' }}
+        </h1>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          Reference: <span class="font-semibold text-gray-900 dark:text-white">{{ booked.bookingReference }}</span>
+          @if (booked.status === 'PENDING') {
+            <span> · Awaiting administrator approval. You will receive an update once confirmed.</span>
+          }
+        </p>
+
+        <div class="mx-auto mt-6 max-w-md rounded-2xl border border-gray-200 bg-gray-50 p-5 text-start dark:border-gray-800 dark:bg-gray-950">
+          <div class="flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
+            <span class="text-xs text-gray-500 dark:text-gray-400">Status</span>
+            <app-badge [color]="getStatusColor(booked.status)" size="sm">
+              {{ getStatusLabel(booked.status) }}
+            </app-badge>
+          </div>
+          <dl class="mt-3 space-y-2 text-sm">
+            <div class="flex justify-between">
+              <dt class="text-gray-500 dark:text-gray-400">Service</dt>
+              <dd class="font-medium text-gray-900 dark:text-white">{{ selectedService()?.name }}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-gray-500 dark:text-gray-400">Specialist</dt>
+              <dd class="font-medium text-gray-900 dark:text-white">{{ getEmployeeName(booked.employeeId) }}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-gray-500 dark:text-gray-400">Date &amp; Time</dt>
+              <dd class="font-medium text-gray-900 dark:text-white">{{ booked.date }} · {{ booked.startTime }} - {{ booked.endTime }}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-gray-500 dark:text-gray-400">Estimated Total</dt>
+              <dd class="font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(booked.priceSnapshotKes) }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          @if (currentUser()?.role === 'CUSTOMER') {
+            <a
+              routerLink="/customer/dashboard"
+              class="inline-flex h-11 items-center rounded-[10px] bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600"
+            >
+              Go to My Dashboard
+            </a>
+          } @else {
+            <a
+              routerLink="/signin"
+              class="inline-flex h-11 items-center rounded-[10px] bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600"
+            >
+              Sign In to Track Booking
+            </a>
+          }
+          <button app-button variant="outline" type="button" (click)="bookAnother()">
+            Book Another Appointment
+          </button>
+        </div>
+      </div>
+    } @else {
+      <!-- Stepper Header -->
+      <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Book Your Appointment</h1>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          Complete the 4 steps below. Live availability excludes existing bookings, breaks, and staff leave.
+        </p>
+
+        <ol class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          @for (step of [
+            { num: 1, label: '1. Select Service' },
+            { num: 2, label: '2. Select Employee' },
+            { num: 3, label: '3. Date & Time' },
+            { num: 4, label: '4. Confirm' }
+          ]; track step.num) {
+            <li>
+              <button
+                type="button"
+                (click)="step.num < currentStep() ? goToStep($any(step.num)) : null"
+                class="flex w-full items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-start text-xs font-semibold transition-colors"
+                [ngClass]="
+                  currentStep() === step.num
+                    ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-300'
+                    : currentStep() > step.num
+                      ? 'border-success-200 bg-success-50 text-success-700 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-400'
+                      : 'border-gray-200 bg-white text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400'
+                "
+              >
+                <span>{{ step.label }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
+
+      @if (bookingError()) {
+        <div class="mb-5">
+          <app-alert variant="error" title="Booking Validation" [message]="bookingError()" />
+        </div>
+      }
+
+      <!-- Step 1: Select Service -->
+      @if (currentStep() === 1) {
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Choose a Service</h2>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                (click)="selectedCategoryId.set('ALL')"
+                class="rounded-lg px-3 py-1.5 text-xs font-medium"
+                [ngClass]="selectedCategoryId() === 'ALL' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'"
+              >
+                All
+              </button>
+              @for (cat of categories(); track cat.id) {
+                <button
+                  type="button"
+                  (click)="selectedCategoryId.set(cat.id)"
+                  class="rounded-lg px-3 py-1.5 text-xs font-medium"
+                  [ngClass]="selectedCategoryId() === cat.id ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'"
+                >
+                  {{ cat.name }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (srv of filteredServices(); track srv.id) {
+              <button
+                type="button"
+                (click)="selectService(srv.id)"
+                class="flex flex-col rounded-2xl border p-4 text-start transition-all"
+                [ngClass]="
+                  selectedServiceId() === srv.id
+                    ? 'border-brand-500 bg-brand-25 ring-2 ring-brand-500/20 dark:border-brand-400 dark:bg-brand-500/10'
+                    : 'border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-gray-950'
+                "
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-base font-semibold text-gray-900 dark:text-white">{{ srv.name }}</span>
+                  <span class="shrink-0 text-sm font-bold text-brand-600 dark:text-brand-400 tabular-nums">
+                    {{ formatKes(srv.priceKes) }}
+                  </span>
+                </div>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ srv.description }}</p>
+                <p class="mt-3 text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Duration: {{ formatDuration(srv.durationMinutes) }}
+                </p>
+              </button>
+            }
+          </div>
+
+          <div class="mt-6 flex justify-end">
+            <button
+              app-button
+              type="button"
+              [disabled]="!selectedService()"
+              (click)="goToStep(2)"
+            >
+              Next: Select Specialist
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Step 2: Select Employee -->
+      @if (currentStep() === 2) {
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+            Select Specialist for {{ selectedService()?.name }}
+          </h2>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Choose a preferred specialist or select any available team member.
+          </p>
+
+          <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <button
+              type="button"
+              (click)="selectEmployee('ANY')"
+              class="flex flex-col justify-between rounded-2xl border p-4 text-start transition-all"
+              [ngClass]="
+                selectedEmployeeId() === 'ANY'
+                  ? 'border-brand-500 bg-brand-25 ring-2 ring-brand-500/20 dark:border-brand-400 dark:bg-brand-500/10'
+                  : 'border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-gray-950'
+              "
+            >
+              <div>
+                <p class="text-base font-semibold text-gray-900 dark:text-white">Any Available Specialist</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Shows the widest set of open slots across qualified stylists.
+                </p>
+              </div>
+              <span class="mt-4 text-xs font-semibold text-brand-600 dark:text-brand-400">Fastest availability</span>
+            </button>
+
+            @for (emp of eligibleEmployees(); track emp.id) {
+              <button
+                type="button"
+                (click)="selectEmployee(emp.id)"
+                class="flex items-start gap-3.5 rounded-2xl border p-4 text-start transition-all"
+                [ngClass]="
+                  selectedEmployeeId() === emp.id
+                    ? 'border-brand-500 bg-brand-25 ring-2 ring-brand-500/20 dark:border-brand-400 dark:bg-brand-500/10'
+                    : 'border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-gray-950'
+                "
+              >
+                <img
+                  [src]="emp.avatarUrl || '/images/user/user-02.jpg'"
+                  [alt]="emp.fullName"
+                  class="size-12 rounded-full object-cover border border-gray-200 dark:border-gray-700"
+                />
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ emp.fullName }}</p>
+                  <p class="text-xs text-brand-600 dark:text-brand-400">{{ emp.specialization }}</p>
+                  <p class="mt-1 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{{ emp.bio }}</p>
+                </div>
+              </button>
+            }
+          </div>
+
+          <div class="mt-6 flex justify-between">
+            <button app-button variant="outline" type="button" (click)="goToStep(1)">Back</button>
+            <button app-button type="button" (click)="goToStep(3)">Next: Date &amp; Time</button>
+          </div>
+        </div>
+      }
+
+      <!-- Step 3: Date & Time -->
+      @if (currentStep() === 3) {
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div class="lg:col-span-5">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Pick a Date</h2>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Open up to {{ settings().advanceBookingDaysLimit }} days ahead.
+              </p>
+
+              <div class="mt-4">
+                <label for="book-date" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Appointment Date
+                </label>
+                <input
+                  app-input
+                  #dateInput
+                  id="book-date"
+                  type="text"
+                  [value]="selectedDate()"
+                  (change)="onDateInputChange($any($event.target).value)"
+                  placeholder="YYYY-MM-DD"
+                />
+              </div>
+
+              <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 text-xs space-y-1.5 dark:border-gray-800 dark:bg-gray-950">
+                <p class="font-semibold text-gray-800 dark:text-white/90">Selected Summary</p>
+                <p class="text-gray-600 dark:text-gray-400">Service: {{ selectedService()?.name }}</p>
+                <p class="text-gray-600 dark:text-gray-400">Specialist: {{ selectedEmployeeLabel() }}</p>
+                <p class="text-gray-600 dark:text-gray-400">
+                  Duration: {{ formatDuration(selectedService()?.durationMinutes || 0) }} (+{{ settings().bufferMinutes }}m buffer)
+                </p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                Available Slots on {{ selectedDate() }}
+              </h2>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                All times exclude existing appointments, breaks, and staff leave.
+              </p>
+
+              @if (availableSlots().length > 0) {
+                <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  @for (slot of availableSlots(); track slot.startTime) {
+                    <button
+                      type="button"
+                      (click)="selectSlot(slot.startTime)"
+                      class="rounded-xl border px-3 py-2.5 text-center text-sm font-medium transition-all tabular-nums"
+                      [ngClass]="
+                        selectedStartTime() === slot.startTime
+                          ? 'border-brand-500 bg-brand-500 text-white shadow-theme-xs'
+                          : 'border-gray-200 bg-white text-gray-800 hover:border-brand-400 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200'
+                      "
+                    >
+                      {{ slot.startTime }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="mt-4 rounded-xl border border-dashed border-gray-300 p-6 text-center dark:border-gray-700">
+                  <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {{ unavailableReason() || 'No available time slots on this date.' }}
+                  </p>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Try choosing another date or selecting "Any Available Specialist".
+                  </p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="mt-6 flex justify-between">
+            <button app-button variant="outline" type="button" (click)="goToStep(2)">Back</button>
+            <button
+              app-button
+              type="button"
+              [disabled]="!selectedStartTime()"
+              (click)="goToStep(4)"
+            >
+              Next: Review &amp; Confirm
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Step 4: Summary & Confirm -->
+      @if (currentStep() === 4) {
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-7 dark:border-gray-800 dark:bg-gray-900">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Your Contact Details</h2>
+
+            @if (loggedCustomer(); as cust) {
+              <div class="mt-4 rounded-xl border border-brand-200 bg-brand-25 p-4 text-sm dark:border-brand-500/30 dark:bg-brand-500/10">
+                <p class="font-semibold text-gray-900 dark:text-white">Booking as {{ cust.fullName }}</p>
+                <p class="mt-0.5 text-xs text-gray-600 dark:text-gray-300">{{ cust.email }} · {{ cust.phone }}</p>
+              </div>
+            }
+
+            <form [formGroup]="bookingForm" class="mt-5 space-y-4">
+              @if (!loggedCustomer()) {
+                <div>
+                  <label for="book-name" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Full Name <span class="text-error-500">*</span>
+                  </label>
+                  <input app-input id="book-name" type="text" formControlName="fullName" placeholder="Jane Wanjiru" />
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="book-email" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Email <span class="text-error-500">*</span>
+                    </label>
+                    <input app-input id="book-email" type="email" formControlName="email" placeholder="jane@example.com" />
+                  </div>
+                  <div>
+                    <label for="book-phone" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Phone <span class="text-error-500">*</span>
+                    </label>
+                    <input app-input id="book-phone" type="tel" formControlName="phone" placeholder="+254 712 345 678" />
+                  </div>
+                </div>
+              }
+
+              <div>
+                <label for="book-notes" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Preferences / Notes (Optional)
+                </label>
+                <textarea
+                  id="book-notes"
+                  rows="3"
+                  formControlName="notes"
+                  placeholder="Any styling preferences or special instructions..."
+                  class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                ></textarea>
+              </div>
+            </form>
+          </div>
+
+          <div class="rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-5 dark:border-gray-800 dark:bg-gray-900">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Booking Summary</h2>
+            <dl class="mt-4 space-y-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-800">
+              <div class="flex justify-between gap-4">
+                <dt class="text-gray-500 dark:text-gray-400">Service</dt>
+                <dd class="font-medium text-end text-gray-900 dark:text-white">{{ selectedService()?.name }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-gray-500 dark:text-gray-400">Specialist</dt>
+                <dd class="font-medium text-end text-gray-900 dark:text-white">{{ selectedEmployeeLabel() }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-gray-500 dark:text-gray-400">Date</dt>
+                <dd class="font-medium text-gray-900 dark:text-white">{{ selectedDate() }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-gray-500 dark:text-gray-400">Time</dt>
+                <dd class="font-medium text-gray-900 dark:text-white">{{ selectedStartTime() }} - {{ selectedSlotEndTime() }}</dd>
+              </div>
+              <div class="flex justify-between gap-4">
+                <dt class="text-gray-500 dark:text-gray-400">Duration</dt>
+                <dd class="font-medium text-gray-900 dark:text-white">{{ formatDuration(selectedService()?.durationMinutes || 0) }}</dd>
+              </div>
+            </dl>
+
+            <div class="mt-4 flex items-center justify-between">
+              <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Estimated Total</span>
+              <span class="text-xl font-bold text-gray-900 dark:text-white tabular-nums">
+                {{ formatKes(selectedService()?.priceKes || 0) }}
+              </span>
+            </div>
+
+            <p class="mt-3 rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-white/[0.04] dark:text-gray-400">
+              @if (settings().bookingMode === 'MANUAL_APPROVAL') {
+                Initial booking status is <strong>Pending</strong> until an administrator approves your slot.
+              } @else {
+                Instant confirmation is enabled for valid slots.
+              }
+            </p>
+
+            <div class="mt-6 flex flex-col gap-2.5">
+              <button
+                app-button
+                type="button"
+                className="w-full"
+                [disabled]="isSubmitting()"
+                (click)="submitBooking()"
+              >
+                {{ isSubmitting() ? 'Validating & Submitting...' : 'Submit Booking Request' }}
+              </button>
+              <button app-button variant="outline" type="button" className="w-full" (click)="goToStep(3)">
+                Change Date or Time
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

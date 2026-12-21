@@ -1,0 +1,290 @@
+<app-page-breadcrumb pageTitle="Employee Management" />
+
+@if (noticeMsg()) {
+  <div class="mb-5">
+    <app-alert variant="success" title="Updated" [message]="noticeMsg()" />
+  </div>
+}
+@if (errorMsg()) {
+  <div class="mb-5">
+    <app-alert variant="error" title="Error" [message]="errorMsg()" />
+  </div>
+}
+
+<div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <input
+      app-input
+      type="text"
+      [ngModel]="searchTerm()"
+      (ngModelChange)="searchTerm.set($event)"
+      placeholder="Search specialists by name, email, or skill..."
+      className="w-full sm:w-80"
+    />
+    <button app-button type="button" (click)="openCreateModal()">+ Add Employee</button>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+    @for (emp of filteredEmployees(); track emp.id) {
+      <div class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <img
+              [src]="emp.avatarUrl || '/images/user/user-02.jpg'"
+              [alt]="emp.fullName"
+              class="size-13 rounded-full border border-gray-200 object-cover dark:border-gray-700"
+            />
+            <div>
+              <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ emp.fullName }}</h3>
+              <p class="text-xs font-medium text-brand-600 dark:text-brand-400">{{ emp.specialization }}</p>
+            </div>
+          </div>
+          <app-badge [color]="emp.active ? 'success' : 'gray'" size="sm">
+            {{ emp.active ? 'Active' : 'Inactive' }}
+          </app-badge>
+        </div>
+
+        <dl class="mt-4 space-y-1.5 text-xs text-gray-600 dark:text-gray-300">
+          <div><span class="font-medium text-gray-800 dark:text-white/80">Email:</span> {{ emp.email }}</div>
+          <div><span class="font-medium text-gray-800 dark:text-white/80">Phone:</span> {{ emp.phone }}</div>
+          <div><span class="font-medium text-gray-800 dark:text-white/80">Services:</span> {{ getServiceNames(emp.serviceIds) }}</div>
+          <div>
+            <span class="font-medium text-gray-800 dark:text-white/80">Appointments:</span>
+            {{ getAppointmentCount(emp.id) }} recorded · {{ emp.timeOff.length }} leave blocks
+          </div>
+        </dl>
+
+        <div class="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
+          <button app-button size="xs" variant="outline" type="button" (click)="openEditModal(emp)">
+            Profile &amp; Services
+          </button>
+          <button app-button size="xs" variant="outline" type="button" (click)="openScheduleModal(emp)">
+            Working Hours
+          </button>
+          <button app-button size="xs" variant="outline" type="button" (click)="openLeaveModal(emp)">
+            Leave / Blocks
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Profile & Services Modal -->
+@if (isProfileModalOpen()) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isProfileModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-xl rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+          {{ editingEmployee() ? 'Edit Specialist Profile' : 'Register New Employee' }}
+        </h3>
+        <button type="button" (click)="isProfileModalOpen.set(false)" class="text-gray-400">✕</button>
+      </div>
+
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="mt-5 space-y-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Full Name</label>
+            <input app-input type="text" formControlName="fullName" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Specialization</label>
+            <input app-input type="text" formControlName="specialization" placeholder="e.g., Hair Braiding & Nails" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Login Email</label>
+            <input app-input type="email" formControlName="email" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Phone</label>
+            <input app-input type="tel" formControlName="phone" />
+          </div>
+        </div>
+
+        @if (!editingEmployee()) {
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Initial Portal Password</label>
+            <input app-input type="text" formControlName="initialPassword" />
+          </div>
+        }
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Bio</label>
+          <textarea
+            rows="2"
+            formControlName="bio"
+            class="w-full rounded-lg border border-gray-300 bg-transparent px-3.5 py-2 text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Assigned Services</label>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            @for (srv of services(); track srv.id) {
+              <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-xs dark:border-gray-800">
+                <input
+                  type="checkbox"
+                  [checked]="selectedServiceIds().includes(srv.id)"
+                  (change)="toggleService(srv.id)"
+                  class="size-4 rounded border-gray-300 text-brand-500"
+                />
+                <span class="text-gray-800 dark:text-gray-200">{{ srv.name }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input type="checkbox" formControlName="active" class="size-4 rounded border-gray-300 text-brand-500" />
+          <span>Active employee (available for scheduling)</span>
+        </label>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button app-button variant="outline" type="button" (click)="isProfileModalOpen.set(false)">Cancel</button>
+          <button app-button type="submit">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Working Hours & Breaks Modal -->
+@if (isScheduleModalOpen() && editingEmployee(); as emp) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isScheduleModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-2xl rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Working Hours &amp; Breaks</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ emp.fullName }}</p>
+        </div>
+        <button type="button" (click)="isScheduleModalOpen.set(false)" class="text-gray-400">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-2.5 max-h-96 overflow-y-auto custom-scrollbar">
+        @for (slot of draftWorkingHours(); track slot.dayOfWeek) {
+          <div class="grid grid-cols-1 gap-2 rounded-xl border border-gray-200 p-3 sm:grid-cols-12 sm:items-center dark:border-gray-800">
+            <label class="flex items-center gap-2 sm:col-span-3 text-sm font-medium text-gray-800 dark:text-white">
+              <input type="checkbox" [(ngModel)]="slot.isWorking" class="size-4 rounded border-gray-300 text-brand-500" />
+              <span>{{ weekdayNames[slot.dayOfWeek] }}</span>
+            </label>
+
+            @if (slot.isWorking) {
+              <div class="flex items-center gap-2 sm:col-span-4 text-xs">
+                <span class="text-gray-400">Shift:</span>
+                <input type="time" [(ngModel)]="slot.startTime" class="rounded border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-950 dark:text-white" />
+                <span>-</span>
+                <input type="time" [(ngModel)]="slot.endTime" class="rounded border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-950 dark:text-white" />
+              </div>
+              <div class="flex items-center gap-2 sm:col-span-5 text-xs">
+                <span class="text-gray-400">Break:</span>
+                <input type="time" [(ngModel)]="slot.breakStart" class="rounded border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-950 dark:text-white" />
+                <span>-</span>
+                <input type="time" [(ngModel)]="slot.breakEnd" class="rounded border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-950 dark:text-white" />
+              </div>
+            } @else {
+              <div class="sm:col-span-9 text-xs text-gray-400">Off duty</div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button app-button variant="outline" type="button" (click)="isScheduleModalOpen.set(false)">Cancel</button>
+        <button app-button type="button" (click)="saveWorkingHours()">Save Schedule</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Leave & Time Off Modal -->
+@if (isLeaveModalOpen() && editingEmployee(); as emp) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isLeaveModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-xl rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Leave &amp; Unavailable Blocks</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ emp.fullName }}</p>
+        </div>
+        <button type="button" (click)="isLeaveModalOpen.set(false)" class="text-gray-400">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+        @for (item of emp.timeOff; track item.id) {
+          <div class="flex items-center justify-between rounded-xl border border-gray-200 px-3 py-2 text-xs dark:border-gray-800">
+            <div>
+              <p class="font-semibold text-gray-800 dark:text-white">
+                {{ item.type }}: {{ item.startDate }} to {{ item.endDate }}
+                @if (item.startTime && item.endTime) {
+                  <span>({{ item.startTime }} - {{ item.endTime }})</span>
+                } @else {
+                  <span>(Full day)</span>
+                }
+              </p>
+              <p class="text-gray-500 dark:text-gray-400">{{ item.reason }}</p>
+            </div>
+            <button type="button" (click)="removeLeavePeriod(item.id)" class="text-error-500 hover:underline">
+              Remove
+            </button>
+          </div>
+        } @empty {
+          <p class="text-xs text-gray-500 dark:text-gray-400">No leave or unavailable blocks scheduled.</p>
+        }
+      </div>
+
+      <form [formGroup]="leaveForm" (ngSubmit)="addLeavePeriod()" class="mt-5 space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Add New Block</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Start Date</label>
+            <input app-input type="date" formControlName="startDate" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">End Date</label>
+            <input app-input type="date" formControlName="endDate" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Type</label>
+            <select formControlName="type" class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+              <option value="LEAVE">Leave</option>
+              <option value="BLOCKED">Blocked</option>
+              <option value="BREAK">Break</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Start Time (optional)</label>
+            <input app-input type="time" formControlName="startTime" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">End Time (optional)</label>
+            <input app-input type="time" formControlName="endTime" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Reason</label>
+          <input app-input type="text" formControlName="reason" placeholder="Annual leave, training, etc." />
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button app-button variant="outline" type="button" (click)="isLeaveModalOpen.set(false)">Close</button>
+          <button app-button type="submit">Add Block</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

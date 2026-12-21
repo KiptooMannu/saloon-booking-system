@@ -1,0 +1,90 @@
+<div class="relative">
+  <button
+    app-button
+    variant="unstyled"
+    type="button"
+    (click)="toggleDropdown($event)"
+    class="dropdown-toggle flex items-center gap-2.5 text-gray-700 dark:text-gray-300"
+  >
+    <span class="size-10 overflow-hidden rounded-full border border-gray-200 dark:border-gray-700">
+      <img
+        [src]="user()?.avatarUrl || '/images/user/user-01.jpg'"
+        [alt]="user()?.fullName || 'User'"
+        class="size-full object-cover"
+      />
+    </span>
+    <span class="hidden text-start sm:block">
+      <span class="block text-sm font-medium text-gray-800 dark:text-white/90">
+        {{ user()?.fullName || 'Account' }}
+      </span>
+      <span class="block text-xs text-gray-500 dark:text-gray-400">
+        {{ roleLabel() }}
+      </span>
+    </span>
+    <svg
+      class="size-4 text-gray-500 transition-transform duration-200"
+      [class.rotate-180]="isOpen"
+      viewBox="0 0 18 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M4.3125 8.65625L9 13.3437L13.6875 8.65625"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+
+  <app-dropdown [isOpen]="isOpen" (close)="closeDropdown()" className="w-[240px] p-3">
+    <div class="border-b border-gray-100 pb-3 dark:border-gray-800">
+      <p class="text-sm font-semibold text-gray-800 dark:text-white/90">
+        {{ user()?.fullName }}
+      </p>
+      <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+        {{ user()?.email }}
+      </p>
+    </div>
+
+    <div class="pt-2 flex flex-col gap-1">
+      @if (profileRoute(); as route) {
+        <a
+          [routerLink]="route"
+          (click)="closeDropdown()"
+          class="rounded-lg px-2.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+        >
+          My Profile
+        </a>
+      }
+
+      <button
+        type="button"
+        (click)="toggleDirection()"
+        class="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+      >
+        <span>Layout Direction</span>
+        <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+          {{ isRtl ? 'RTL' : 'LTR' }}
+        </span>
+      </button>
+
+      <a
+        routerLink="/book-portal"
+        (click)="closeDropdown()"
+        class="rounded-lg px-2.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+      >
+        Public Booking Portal
+      </a>
+
+      <button
+        type="button"
+        (click)="signOut()"
+        class="rounded-lg px-2.5 py-2 text-start text-xs font-medium text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10"
+      >
+        Sign Out
+      </button>
+    </div>
+  </app-dropdown>
+</div>

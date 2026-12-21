@@ -1,0 +1,150 @@
+<app-auth-page-layout>
+  <div class="flex flex-col flex-1 w-full lg:w-1/2">
+    <div class="w-full max-w-md pt-8 mx-auto px-4 sm:px-0">
+      <a
+        routerLink="/book-portal"
+        class="inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+      >
+        <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+        Back to Booking Portal
+      </a>
+    </div>
+
+    <div class="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-4 py-8 sm:px-0">
+      @if (setupMode() && !adminConfigured()) {
+        <div class="mb-6">
+          <h1 class="mb-2 text-title-sm font-semibold text-gray-800 sm:text-title-md dark:text-white/90">
+            First-Run Administrator Setup
+          </h1>
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            No administrator exists in your Neon database yet. Create the first admin account to manage services, staff, and bookings.
+          </p>
+        </div>
+
+        @if (errorMessage) {
+          <div class="mb-5">
+            <app-alert variant="error" title="Setup Error" [message]="errorMessage" />
+          </div>
+        }
+
+        <form [formGroup]="setupForm" (ngSubmit)="onSetupAdminSubmit()" class="space-y-4">
+          <div>
+            <label for="setup-name" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Full Name <span class="text-error-500">*</span>
+            </label>
+            <input app-input id="setup-name" type="text" formControlName="fullName" placeholder="Studio Owner" />
+          </div>
+          <div>
+            <label for="setup-email" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Admin Email <span class="text-error-500">*</span>
+            </label>
+            <input app-input id="setup-email" type="email" formControlName="email" placeholder="admin@yourstudio.com" />
+          </div>
+          <div>
+            <label for="setup-phone" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Phone <span class="text-error-500">*</span>
+            </label>
+            <input app-input id="setup-phone" type="tel" formControlName="phone" placeholder="+254..." />
+          </div>
+          <div>
+            <label for="setup-password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Password (min 8 characters) <span class="text-error-500">*</span>
+            </label>
+            <input
+              app-input
+              id="setup-password"
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Create a strong password"
+            />
+          </div>
+          <button app-button type="submit" className="w-full" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Creating Admin...' : 'Create Administrator Account' }}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          (click)="setupMode.set(false)"
+          class="mt-5 text-center text-xs font-medium text-brand-500 hover:underline"
+        >
+          Already registered as a customer? Sign in instead
+        </button>
+      } @else {
+        <div class="mb-6">
+          <h1 class="mb-2 text-title-sm font-semibold text-gray-800 sm:text-title-md dark:text-white/90">
+            Sign In to SalonFlow
+          </h1>
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            Sign in with your administrator, stylist, or customer account.
+          </p>
+        </div>
+
+        @if (errorMessage) {
+          <div class="mb-5">
+            <app-alert variant="error" title="Authentication Error" [message]="errorMessage" />
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
+          <div>
+            <label for="signin-email" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Email <span class="text-error-500">*</span>
+            </label>
+            <input
+              app-input
+              id="signin-email"
+              type="email"
+              formControlName="email"
+              placeholder="Enter your email"
+              [error]="form.controls.email.invalid && (form.controls.email.touched || form.controls.email.dirty)"
+            />
+            @if (form.controls.email.invalid && form.controls.email.touched) {
+              <p class="mt-1 text-xs text-error-500">Enter a valid email address.</p>
+            }
+          </div>
+
+          <div>
+            <label for="signin-password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Password <span class="text-error-500">*</span>
+            </label>
+            <div class="relative">
+              <input
+                app-input
+                id="signin-password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Enter your password"
+                className="pe-12"
+                [error]="form.controls.password.invalid && (form.controls.password.touched || form.controls.password.dirty)"
+              />
+              <button
+                type="button"
+                (click)="togglePassword()"
+                class="absolute end-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400"
+              >
+                {{ showPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (form.controls.password.invalid && form.controls.password.touched) {
+              <p class="mt-1 text-xs text-error-500">Password is required.</p>
+            }
+          </div>
+
+          <button app-button type="submit" className="w-full" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Signing in...' : 'Sign In' }}
+          </button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
+          New client?
+          <a routerLink="/signup" class="font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400">
+            Create a Customer Account
+          </a>
+        </p>
+      }
+    </div>
+  </div>
+</app-auth-page-layout>

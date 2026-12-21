@@ -1,0 +1,19 @@
+<div class="min-h-screen xl:flex">
+  <div>
+    <app-sidebar></app-sidebar>
+    <app-backdrop></app-backdrop>
+  </div>
+  <div
+    class="flex-1 transition-all duration-300 ease-in-out"
+    [ngClass]="{
+      'xl:ms-[290px]': (isExpanded$ | async) || (isHovered$ | async),
+      'xl:ms-[90px]': !(isExpanded$ | async) && !(isHovered$ | async),
+      'ms-0': (isMobileOpen$ | async)
+    }"
+  >
+    <app-header />
+    <main class="p-4 mx-auto w-full max-w-(--breakpoint-2xl) md:p-6">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

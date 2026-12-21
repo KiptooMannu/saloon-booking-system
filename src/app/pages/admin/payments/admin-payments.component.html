@@ -1,0 +1,282 @@
+<app-page-breadcrumb pageTitle="Payments & Financial Management" />
+
+@if (noticeMsg()) {
+  <div class="mb-5">
+    <app-alert variant="success" title="Payment Recorded" [message]="noticeMsg()" />
+  </div>
+}
+@if (errorMsg()) {
+  <div class="mb-5">
+    <app-alert variant="error" title="Validation Error" [message]="errorMsg()" />
+  </div>
+}
+
+<!-- Financial Summary Cards -->
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <p class="text-xs text-gray-500 dark:text-gray-400">Total Collected</p>
+    <p class="mt-2 text-2xl font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(totals().collected) }}</p>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <p class="text-xs text-gray-500 dark:text-gray-400">Outstanding Balances</p>
+    <p class="mt-2 text-2xl font-bold text-error-600 dark:text-error-400 tabular-nums">{{ formatKes(totals().outstanding) }}</p>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <p class="text-xs text-gray-500 dark:text-gray-400">M-Pesa (Manual Confirmed)</p>
+    <p class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400 tabular-nums">{{ formatKes(totals().mpesa) }}</p>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <p class="text-xs text-gray-500 dark:text-gray-400">Cash Collected</p>
+    <p class="mt-2 text-2xl font-bold text-brand-600 dark:text-brand-400 tabular-nums">{{ formatKes(totals().cash) }}</p>
+  </div>
+</div>
+
+<!-- Appointment Balances Ledger -->
+<div class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+    <div class="flex flex-wrap gap-2">
+      @for (tab of ['ALL', 'UNPAID', 'PARTIALLY_PAID', 'PAID']; track tab) {
+        <button
+          type="button"
+          (click)="statusFilter.set($any(tab))"
+          class="rounded-lg px-3 py-1.5 text-xs font-medium"
+          [ngClass]="
+            statusFilter() === tab
+              ? 'bg-brand-500 text-white'
+              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
+          "
+        >
+          {{ tab === 'ALL' ? 'All' : getPayLabel($any(tab)) }}
+        </button>
+      }
+    </div>
+
+    <button app-button type="button" (click)="openRecordModal()">+ Record Payment</button>
+  </div>
+
+  <div class="mt-4 overflow-x-auto">
+    <table class="min-w-full text-start text-sm">
+      <thead>
+        <tr class="border-b border-gray-200 text-xs uppercase text-gray-400 dark:border-gray-800">
+          <th class="py-3 pe-4 text-start font-medium">Reference</th>
+          <th class="py-3 pe-4 text-start font-medium">Date</th>
+          <th class="py-3 pe-4 text-start font-medium">Customer</th>
+          <th class="py-3 pe-4 text-start font-medium">Service</th>
+          <th class="py-3 pe-4 text-end font-medium">Total</th>
+          <th class="py-3 pe-4 text-end font-medium">Paid</th>
+          <th class="py-3 pe-4 text-end font-medium">Balance</th>
+          <th class="py-3 pe-4 text-start font-medium">Status</th>
+          <th class="py-3 text-end font-medium">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+        @for (row of filteredRows(); track row.appointment.id) {
+          <tr>
+            <td class="py-3.5 pe-4 font-medium text-gray-900 dark:text-white">{{ row.appointment.bookingReference }}</td>
+            <td class="py-3.5 pe-4 text-xs text-gray-500 dark:text-gray-400">{{ row.appointment.date }}</td>
+            <td class="py-3.5 pe-4 text-gray-700 dark:text-gray-200">{{ getCustomerName(row.appointment.customerId) }}</td>
+            <td class="py-3.5 pe-4 text-gray-700 dark:text-gray-200">{{ getServiceName(row.appointment.serviceId) }}</td>
+            <td class="py-3.5 pe-4 text-end tabular-nums text-gray-900 dark:text-white">{{ formatKes(row.summary.totalPriceKes) }}</td>
+            <td class="py-3.5 pe-4 text-end tabular-nums text-success-600 dark:text-success-400">{{ formatKes(row.summary.paidAmountKes) }}</td>
+            <td class="py-3.5 pe-4 text-end tabular-nums font-semibold text-gray-900 dark:text-white">{{ formatKes(row.summary.balanceDueKes) }}</td>
+            <td class="py-3.5 pe-4">
+              <app-badge [color]="getPayColor(row.summary.paymentStatus)" size="sm">
+                {{ getPayLabel(row.summary.paymentStatus) }}
+              </app-badge>
+            </td>
+            <td class="py-3.5 text-end">
+              <div class="inline-flex gap-2">
+                @if (row.summary.balanceDueKes > 0) {
+                  <button
+                    type="button"
+                    (click)="openRecordModal(row.appointment)"
+                    class="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                  >
+                    Record
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="openReceipt(row.appointment)"
+                  class="text-xs font-medium text-gray-600 hover:underline dark:text-gray-300"
+                >
+                  Receipt
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Transaction Register -->
+<div class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+  <h2 class="mb-4 text-lg font-semibold text-gray-900 dark:text-white">Recent Payment Transactions</h2>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-start text-sm">
+      <thead>
+        <tr class="border-b border-gray-200 text-xs uppercase text-gray-400 dark:border-gray-800">
+          <th class="py-2.5 pe-4 text-start font-medium">Paid At</th>
+          <th class="py-2.5 pe-4 text-start font-medium">Booking Ref</th>
+          <th class="py-2.5 pe-4 text-start font-medium">Method</th>
+          <th class="py-2.5 pe-4 text-start font-medium">Transaction Ref</th>
+          <th class="py-2.5 text-end font-medium">Amount</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+        @for (tx of recentTransactions(); track tx.id) {
+          <tr>
+            <td class="py-3 pe-4 text-xs text-gray-500 dark:text-gray-400">{{ tx.paidAt | date: 'medium' }}</td>
+            <td class="py-3 pe-4 font-medium text-gray-900 dark:text-white">{{ getBookingRef(tx.appointmentId) }}</td>
+            <td class="py-3 pe-4">
+              <app-badge color="info" size="sm">{{ tx.method }}</app-badge>
+            </td>
+            <td class="py-3 pe-4 text-xs text-gray-600 dark:text-gray-300">{{ tx.reference }}</td>
+            <td class="py-3 text-end font-semibold text-gray-900 dark:text-white tabular-nums">{{ formatKes(tx.amountKes) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Record Payment Modal -->
+@if (isRecordModalOpen()) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isRecordModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Record Payment</h3>
+        <button type="button" (click)="isRecordModalOpen.set(false)" class="text-gray-400">✕</button>
+      </div>
+
+      <p class="mt-3 rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-950 dark:text-gray-400">
+        Manual M-Pesa confirmation target: {{ settings().mpesaPaybillOrTill }}. Automated Daraja STK Push is reserved for a later phase.
+      </p>
+
+      <form [formGroup]="paymentForm" (ngSubmit)="submitPayment()" class="mt-4 space-y-4">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Appointment</label>
+          <select
+            formControlName="appointmentId"
+            (change)="onAppointmentSelectionChange()"
+            class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          >
+            @for (row of billableAppointments(); track row.appointment.id) {
+              @if (row.summary.balanceDueKes > 0) {
+                <option [value]="row.appointment.id">
+                  {{ row.appointment.bookingReference }} · {{ getCustomerName(row.appointment.customerId) }} (Due: {{ formatKes(row.summary.balanceDueKes) }})
+                </option>
+              }
+            }
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Amount (KES)</label>
+            <input app-input type="number" formControlName="amountKes" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Method</label>
+            <select
+              formControlName="method"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            >
+              @if (settings().acceptManualMpesa) {
+                <option value="MPESA">M-Pesa (Manual)</option>
+              }
+              @if (settings().acceptCash) {
+                <option value="CASH">Cash</option>
+              }
+              @if (settings().acceptCard) {
+                <option value="CARD">Card / POS</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+            Reference Code (Required for M-Pesa)
+          </label>
+          <input app-input type="text" formControlName="reference" placeholder="e.g., UB82K9M1PQ" />
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Notes</label>
+          <input app-input type="text" formControlName="notes" placeholder="Deposit or balance settlement..." />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button app-button variant="outline" type="button" (click)="isRecordModalOpen.set(false)">Cancel</button>
+          <button app-button type="submit">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Printable Receipt Modal -->
+@if (receiptAppointment(); as apt) {
+  @let rSummary = getReceiptSummary(apt);
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="receiptAppointment.set(null)"></div>
+    <div
+      class="relative z-10 w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="text-center border-b border-gray-200 pb-4 dark:border-gray-800">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">{{ settings().businessName }}</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ settings().location }} · {{ settings().phone }}</p>
+        <p class="mt-2 text-xs font-semibold text-brand-600 dark:text-brand-400">
+          Receipt · {{ apt.bookingReference }}
+        </p>
+      </div>
+
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Customer</dt>
+          <dd class="font-medium text-gray-900 dark:text-white">{{ getCustomerName(apt.customerId) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Service</dt>
+          <dd class="font-medium text-gray-900 dark:text-white">{{ getServiceName(apt.serviceId) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Total Fee</dt>
+          <dd class="font-medium text-gray-900 dark:text-white tabular-nums">{{ formatKes(rSummary.totalPriceKes) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-500 dark:text-gray-400">Total Paid</dt>
+          <dd class="font-semibold text-success-600 tabular-nums">{{ formatKes(rSummary.paidAmountKes) }}</dd>
+        </div>
+        <div class="flex justify-between border-t border-gray-100 pt-2 dark:border-gray-800">
+          <dt class="font-semibold text-gray-800 dark:text-white">Balance Due</dt>
+          <dd class="font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(rSummary.balanceDueKes) }}</dd>
+        </div>
+      </dl>
+
+      @if (rSummary.records.length > 0) {
+        <div class="mt-4 border-t border-gray-100 pt-3 text-xs space-y-1.5 dark:border-gray-800">
+          @for (tx of rSummary.records; track tx.id) {
+            <div class="flex justify-between text-gray-600 dark:text-gray-300">
+              <span>{{ tx.method }} ({{ tx.reference }})</span>
+              <span class="tabular-nums">{{ formatKes(tx.amountKes) }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button app-button variant="outline" size="sm" type="button" (click)="receiptAppointment.set(null)">Close</button>
+        <button app-button size="sm" type="button" (click)="printReceipt()">Print Receipt</button>
+      </div>
+    </div>
+  </div>
+}

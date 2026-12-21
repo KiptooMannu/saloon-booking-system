@@ -1,0 +1,237 @@
+<app-page-breadcrumb pageTitle="Service Management" />
+
+@if (noticeMsg()) {
+  <div class="mb-5">
+    <app-alert variant="success" title="Saved" [message]="noticeMsg()" />
+  </div>
+}
+@if (errorMsg()) {
+  <div class="mb-5">
+    <app-alert variant="error" title="Error" [message]="errorMsg()" />
+  </div>
+}
+
+<div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <input
+        app-input
+        type="text"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+        placeholder="Search services..."
+        className="w-full sm:w-64"
+      />
+      <select
+        [ngModel]="selectedCategory()"
+        (ngModelChange)="selectedCategory.set($event)"
+        class="h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="ALL">All Categories</option>
+        @for (cat of categories(); track cat.id) {
+          <option [value]="cat.id">{{ cat.name }}</option>
+        }
+      </select>
+      <select
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)"
+        class="h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option value="ALL">All Statuses</option>
+        <option value="ACTIVE">Active Only</option>
+        <option value="INACTIVE">Inactive Only</option>
+      </select>
+    </div>
+
+    <div class="flex flex-wrap gap-2.5">
+      <button app-button variant="outline" type="button" (click)="isCategoryModalOpen.set(true)">
+        + Add Category
+      </button>
+      <button app-button type="button" (click)="openCreateModal()">
+        + Add Service
+      </button>
+    </div>
+  </div>
+
+  <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+    @for (srv of filteredServices(); track srv.id) {
+      <article class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+        <div class="relative h-40 w-full bg-gray-100 dark:bg-gray-800">
+          <img
+            [src]="srv.imageUrl || '/images/cards/card-01.jpg'"
+            [alt]="srv.name"
+            class="h-full w-full object-cover"
+          />
+          <div class="absolute top-3 end-3">
+            <app-badge [color]="srv.active ? 'success' : 'gray'" size="sm">
+              {{ srv.active ? 'Active' : 'Inactive' }}
+            </app-badge>
+          </div>
+        </div>
+
+        <div class="flex flex-1 flex-col p-5">
+          <div class="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <span class="font-medium text-brand-600 dark:text-brand-400">{{ getCategoryName(srv.categoryId) }}</span>
+            <span>{{ formatDuration(srv.durationMinutes) }}</span>
+          </div>
+
+          <h3 class="mt-2 text-base font-semibold text-gray-900 dark:text-white">{{ srv.name }}</h3>
+          <p class="mt-1 flex-1 text-xs text-gray-500 dark:text-gray-400">{{ srv.description }}</p>
+
+          <p class="mt-3 text-xs text-gray-600 dark:text-gray-300">
+            <span class="font-medium">Specialists:</span> {{ getAssignedEmployeeNames(srv.assignedEmployeeIds) }}
+          </p>
+
+          <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3.5 dark:border-gray-800">
+            <span class="text-base font-bold text-gray-900 dark:text-white tabular-nums">
+              {{ formatKes(srv.priceKes) }}
+            </span>
+            <div class="flex gap-2">
+              <button app-button size="xs" variant="outline" type="button" (click)="openEditModal(srv)">
+                Edit
+              </button>
+              <button
+                app-button
+                size="xs"
+                [variant]="srv.active ? 'ghost' : 'primary'"
+                type="button"
+                (click)="toggleActive(srv)"
+              >
+                {{ srv.active ? 'Deactivate' : 'Activate' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="col-span-full py-12 text-center text-sm text-gray-500 dark:text-gray-400">
+        No services match your filters.
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Add / Edit Service Modal -->
+@if (isServiceModalOpen()) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isServiceModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-xl rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+          {{ editingServiceId() ? 'Edit Service' : 'Add Service' }}
+        </h3>
+        <button type="button" (click)="isServiceModalOpen.set(false)" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+
+      <form [formGroup]="serviceForm" (ngSubmit)="saveService()" class="mt-5 space-y-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Service Name</label>
+            <input app-input type="text" formControlName="name" placeholder="Hair Braiding" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
+            <select
+              formControlName="categoryId"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            >
+              @for (cat of categories(); track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
+          <textarea
+            rows="2"
+            formControlName="description"
+            class="w-full rounded-lg border border-gray-300 bg-transparent px-3.5 py-2 text-sm text-gray-800 dark:border-gray-700 dark:text-white/90"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Price (KES)</label>
+            <input app-input type="number" formControlName="priceKes" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Duration (min)</label>
+            <input app-input type="number" formControlName="durationMinutes" />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Card Image</label>
+            <select
+              formControlName="imageUrl"
+              class="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            >
+              @for (img of presetImages; track img.url) {
+                <option [value]="img.url">{{ img.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Assigned Specialists
+          </label>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            @for (emp of employees(); track emp.id) {
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
+                <input
+                  type="checkbox"
+                  [checked]="selectedEmployeeIds().includes(emp.id)"
+                  (change)="toggleEmployeeAssignment(emp.id)"
+                  class="size-4 rounded border-gray-300 text-brand-500"
+                />
+                <span class="text-gray-800 dark:text-gray-200">{{ emp.fullName }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input type="checkbox" formControlName="active" class="size-4 rounded border-gray-300 text-brand-500" />
+          <span>Service is active and bookable online</span>
+        </label>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button app-button variant="outline" type="button" (click)="isServiceModalOpen.set(false)">Cancel</button>
+          <button app-button type="submit">Save Service</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Add Category Modal -->
+@if (isCategoryModalOpen()) {
+  <div class="fixed inset-0 z-99999 flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-xs" (click)="isCategoryModalOpen.set(false)"></div>
+    <div
+      class="relative z-10 w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900"
+      (click)="$event.stopPropagation()"
+    >
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add Service Category</h3>
+      <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="mt-4 space-y-4">
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Category Name</label>
+          <input app-input type="text" formControlName="name" placeholder="e.g., Scalp & Loc Care" />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
+          <input app-input type="text" formControlName="description" placeholder="Short summary" />
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button app-button variant="outline" type="button" (click)="isCategoryModalOpen.set(false)">Cancel</button>
+          <button app-button type="submit">Create Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
