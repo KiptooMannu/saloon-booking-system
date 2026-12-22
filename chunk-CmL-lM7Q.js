@@ -1,0 +1,1 @@
+var o={PENDING:[`CONFIRMED`,`REJECTED`,`CANCELLED`],CONFIRMED:[`IN_PROGRESS`,`CANCELLED`,`NO_SHOW`],IN_PROGRESS:[`COMPLETED`,`CANCELLED`],COMPLETED:[],CANCELLED:[],REJECTED:[],NO_SHOW:[]};function i(r,t){let n=o[r]??[];return t===`ADMIN`?n:t===`EMPLOYEE`?n.filter(e=>e===`IN_PROGRESS`||e===`COMPLETED`):t===`CUSTOMER`?n.filter(e=>e===`CANCELLED`):[]}export{i as t};
