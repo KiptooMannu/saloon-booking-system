@@ -32,7 +32,10 @@ import { AppointmentService } from '../../../core/services/appointment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AvailabilityService } from '../../../core/services/availability.service';
 import { CustomerService } from '../../../core/services/customer.service';
-import { PublicPortalService } from '../../../core/services/public-portal.service';
+import {
+  PublicPortalPayload,
+  PublicPortalService,
+} from '../../../core/services/public-portal.service';
 import { extractApiError } from '../../../core/utils/api-error.utils';
 import {
   formatDuration,
@@ -67,6 +70,10 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   acceptCard: true,
   mpesaPaybillOrTill: '',
 };
+
+const PUBLIC_PORTAL_CACHE_KEY = 'salonflow-public-portal-v1';
+const PUBLIC_PORTAL_CACHE_TTL_MS = 5 * 60 * 1000;
+const SERVICES_PER_PAGE = 6;
 
 @Component({
   selector: 'app-book-flow',
@@ -103,6 +110,10 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly selectedEmployeeId = signal<string | 'ANY'>('ANY');
   readonly selectedDate = signal<string>(getTodayIsoDate());
   readonly selectedStartTime = signal<string>('');
+  readonly serviceSearch = signal<string>('');
+  readonly servicePage = signal<number>(1);
+  readonly isLoadingPortal = signal<boolean>(true);
+  readonly isRefreshingPortal = signal<boolean>(false);
 
   readonly settings = signal<BusinessSettings>(DEFAULT_SETTINGS);
   readonly categories = signal<ServiceCategory[]>([]);
@@ -120,8 +131,25 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly filteredServices = computed(() => {
     const cat = this.selectedCategoryId();
-    const list = this.activeServices();
-    return cat === 'ALL' ? list : list.filter((s) => s.categoryId === cat);
+    const search = this.serviceSearch().trim().toLowerCase();
+    const list = cat === 'ALL'
+      ? this.activeServices()
+      : this.activeServices().filter((s) => s.categoryId === cat);
+    return search
+      ? list.filter((s) =>
+          `${s.name} ${s.description}`.toLowerCase().includes(search),
+        )
+      : list;
+  });
+
+  readonly servicePageCount = computed(() =>
+    Math.max(1, Math.ceil(this.filteredServices().length / SERVICES_PER_PAGE)),
+  );
+
+  readonly pagedServices = computed(() => {
+    const page = Math.min(this.servicePage(), this.servicePageCount());
+    const start = (page - 1) * SERVICES_PER_PAGE;
+    return this.filteredServices().slice(start, start + SERVICES_PER_PAGE);
   });
 
   readonly selectedService = computed<SalonService | null>(() => {
@@ -169,24 +197,12 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     const preselectedServiceId = this.route.snapshot.queryParamMap.get('serviceId');
-
-    this.portalService.getPortal().subscribe({
-      next: (data) => {
-        this.settings.set(data.settings);
-        this.categories.set([...data.categories].sort((a, b) => a.sortOrder - b.sortOrder));
-        this.activeServices.set(data.services.filter((s) => s.active));
-        this.employees.set(data.employees.filter((e) => e.active));
-
-        if (
-          preselectedServiceId &&
-          this.activeServices().some((s) => s.id === preselectedServiceId)
-        ) {
-          this.selectedServiceId.set(preselectedServiceId);
-          this.currentStep.set(2);
-        }
-      },
-      error: (err) => this.bookingError.set(extractApiError(err)),
-    });
+    const cached = this.readCachedPortal();
+    if (cached) {
+      this.applyPortalPayload(cached);
+      this.isLoadingPortal.set(false);
+    }
+    this.loadPortal(preselectedServiceId);
 
     if (this.currentUser()?.role === 'CUSTOMER') {
       this.customerService.getMyCustomerProfile().subscribe({
@@ -200,6 +216,83 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
         },
         error: () => {},
       });
+    }
+  }
+
+  private loadPortal(preselectedServiceId: string | null): void {
+    this.isRefreshingPortal.set(true);
+    this.portalService.getPortal().subscribe({
+      next: (data) => {
+        this.applyPortalPayload(data);
+        this.writeCachedPortal(data);
+        this.isLoadingPortal.set(false);
+        this.isRefreshingPortal.set(false);
+
+        if (
+          preselectedServiceId &&
+          this.activeServices().some((s) => s.id === preselectedServiceId)
+        ) {
+          this.selectedServiceId.set(preselectedServiceId);
+          this.currentStep.set(2);
+        }
+      },
+      error: (err) => {
+        this.isLoadingPortal.set(false);
+        this.isRefreshingPortal.set(false);
+        if (!this.activeServices().length) {
+          this.bookingError.set(extractApiError(err));
+        }
+      },
+    });
+  }
+
+  private applyPortalPayload(data: PublicPortalPayload): void {
+    this.settings.set(data.settings);
+    this.categories.set([...data.categories].sort((a, b) => a.sortOrder - b.sortOrder));
+    this.activeServices.set(data.services.filter((s) => s.active));
+    this.employees.set(data.employees.filter((e) => e.active));
+  }
+
+  private readCachedPortal(): PublicPortalPayload | null {
+    try {
+      const raw = sessionStorage.getItem(PUBLIC_PORTAL_CACHE_KEY);
+      if (!raw) return null;
+      const cached = JSON.parse(raw) as { savedAt: number; payload: PublicPortalPayload };
+      if (Date.now() - cached.savedAt > PUBLIC_PORTAL_CACHE_TTL_MS) return null;
+      return cached.payload;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeCachedPortal(payload: PublicPortalPayload): void {
+    try {
+      sessionStorage.setItem(
+        PUBLIC_PORTAL_CACHE_KEY,
+        JSON.stringify({ savedAt: Date.now(), payload }),
+      );
+    } catch {
+      // Storage can be unavailable in privacy mode; the live API remains the source of truth.
+    }
+  }
+
+  retryPortalLoad(): void {
+    this.loadPortal(this.route.snapshot.queryParamMap.get('serviceId'));
+  }
+
+  selectCategory(categoryId: string): void {
+    this.selectedCategoryId.set(categoryId);
+    this.servicePage.set(1);
+  }
+
+  updateServiceSearch(value: string): void {
+    this.serviceSearch.set(value);
+    this.servicePage.set(1);
+  }
+
+  changeServicePage(page: number): void {
+    if (page >= 1 && page <= this.servicePageCount()) {
+      this.servicePage.set(page);
     }
   }
 

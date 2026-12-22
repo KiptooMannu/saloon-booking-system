@@ -117,7 +117,7 @@
             <div class="flex flex-wrap gap-2">
               <button
                 type="button"
-                (click)="selectedCategoryId.set('ALL')"
+                (click)="selectCategory('ALL')"
                 class="rounded-lg px-3 py-1.5 text-xs font-medium"
                 [ngClass]="selectedCategoryId() === 'ALL' ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'"
               >
@@ -126,7 +126,7 @@
               @for (cat of categories(); track cat.id) {
                 <button
                   type="button"
-                  (click)="selectedCategoryId.set(cat.id)"
+                  (click)="selectCategory(cat.id)"
                   class="rounded-lg px-3 py-1.5 text-xs font-medium"
                   [ngClass]="selectedCategoryId() === cat.id ? 'bg-brand-500 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'"
                 >
@@ -136,8 +136,37 @@
             </div>
           </div>
 
+          <div class="mb-4 flex items-center gap-3">
+            <input
+              app-input
+              type="search"
+              [value]="serviceSearch()"
+              (input)="updateServiceSearch($any($event.target).value)"
+              placeholder="Search services..."
+              className="w-full sm:max-w-sm"
+            />
+            @if (isRefreshingPortal()) {
+              <span class="text-xs text-gray-500 dark:text-gray-400">Refreshing...</span>
+            }
+          </div>
+
+          @if (isLoadingPortal()) {
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+              @for (_ of [1, 2, 3, 4, 5, 6]; track $index) {
+                <div class="h-36 animate-pulse rounded-2xl border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-800"></div>
+              }
+            </div>
+          } @else if (!filteredServices().length) {
+            <div class="rounded-xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700">
+              <p class="text-sm font-medium text-gray-700 dark:text-gray-300">No services found.</p>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Try another category or search term.</p>
+              @if (!activeServices().length) {
+                <button app-button type="button" class="mt-4" (click)="retryPortalLoad()">Retry loading</button>
+              }
+            </div>
+          } @else {
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @for (srv of filteredServices(); track srv.id) {
+            @for (srv of pagedServices(); track srv.id) {
               <button
                 type="button"
                 (click)="selectService(srv.id)"
@@ -161,6 +190,35 @@
               </button>
             }
           </div>
+
+          @if (servicePageCount() > 1) {
+            <div class="mt-5 flex items-center justify-between gap-3">
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Page {{ servicePage() }} of {{ servicePageCount() }}
+              </p>
+              <div class="flex gap-2">
+                <button
+                  app-button
+                  variant="outline"
+                  type="button"
+                  [disabled]="servicePage() === 1"
+                  (click)="changeServicePage(servicePage() - 1)"
+                >
+                  Previous
+                </button>
+                <button
+                  app-button
+                  variant="outline"
+                  type="button"
+                  [disabled]="servicePage() === servicePageCount()"
+                  (click)="changeServicePage(servicePage() + 1)"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          }
+          }
 
           <div class="mt-6 flex justify-end">
             <button
