@@ -1,43 +1,73 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -Eeuo pipefail
 
 : "${GH_TOKEN:?GH_PAT repository secret is required}"
 : "${SECURITY_OWNER:=KiptooMannu}"
+: "${DRY_RUN:=false}"
 
 tmp_root="$(mktemp -d)"
 trap 'rm -rf "$tmp_root"' EXIT
 
-mapfile -t repositories < <(
-  gh repo list "$SECURITY_OWNER" --limit 1000 --visibility public --json nameWithOwner,isArchived \
-    --jq '.[] | select(.isArchived == false) | .nameWithOwner'
-)
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "## Public repository security maintenance" >> "$summary"
+echo "Repository count; alerts; configuration action" >> "$summary"
+
+repositories_file="$tmp_root/repositories.txt"
+if ! gh repo list "$SECURITY_OWNER" --limit 1000 --visibility public --json nameWithOwner,isArchived \
+  --jq '.[] | select(.isArchived == false) | .nameWithOwner' > "$repositories_file"; then
+  echo "::error::Unable to enumerate public repositories for $SECURITY_OWNER."
+  exit 1
+fi
+mapfile -t repositories < "$repositories_file"
 
 echo "Checking ${#repositories[@]} public repositories."
 
 for repository in "${repositories[@]}"; do
   echo "== $repository =="
 
-  if ! gh api "repos/$repository/vulnerability-alerts" --method PUT >/dev/null 2>&1; then
-    echo "Unable to enable vulnerability alerts."
+  alert_count="unknown"
+  if alerts="$(gh api --paginate "repos/$repository/dependabot/alerts?state=open&per_page=100" --jq 'length' 2>/dev/null)"; then
+    alert_count="$(printf '%s\n' "$alerts" | awk '{total += $1} END {print total + 0}')"
+  else
+    echo "Unable to read open Dependabot alerts (token or repository policy may block access)."
   fi
-  if ! gh api "repos/$repository/automated-security-fixes" --method PUT >/dev/null 2>&1; then
-    echo "Unable to enable automated security fixes."
+
+  if [[ "$DRY_RUN" == "true" ]]; then
+    echo "Dry run: dependency configuration and alert checks only."
+    echo "| $repository | $alert_count | report-only |" >> "$summary"
+  else
+    if ! gh api "repos/$repository/vulnerability-alerts" --method PUT >/dev/null; then
+      echo "Unable to enable vulnerability alerts."
+    fi
+    if ! gh api "repos/$repository/automated-security-fixes" --method PUT >/dev/null; then
+      echo "Unable to enable automated security fixes."
+    fi
   fi
 
   checkout="$tmp_root/$(echo "$repository" | tr '/' '_')"
-  if ! gh repo clone "$repository" "$checkout" -- --depth 1; then
+  if ! gh repo clone "$repository" "$checkout" -- --depth 1 >/dev/null 2>&1; then
     echo "Unable to clone repository."
+    echo "| $repository | $alert_count | clone failed |" >> "$summary"
     continue
   fi
 
   (
-    cd "$checkout" || exit 0
+    cd "$checkout"
     default_branch="$(gh repo view "$repository" --json defaultBranchRef --jq '.defaultBranchRef.name')"
+    if [[ -z "$default_branch" || "$default_branch" == "null" ]]; then
+      echo "Unable to determine default branch."
+      exit 0
+    fi
     git config user.name "GitHub Actions"
     git config user.email "actions@github.com"
 
+    if [[ -f .github/dependabot.yml ]]; then
+      echo "Existing .github/dependabot.yml found; preserving it."
+      echo "| $repository | $alert_count | existing configuration preserved |" >> "$summary"
+      exit 0
+    fi
+
     python3 - "$PWD" <<'PY'
-import os
 import sys
 from pathlib import Path
 
@@ -45,13 +75,15 @@ root = Path(sys.argv[1])
 
 ecosystems = []
 for directory in [root] + [p for p in root.rglob("*") if p.is_dir() and ".git" not in p.parts]:
+    relative = directory.relative_to(root)
+    if any(part in {".git", "node_modules", "vendor", ".venv", "dist", "build"} for part in relative.parts):
+        continue
     if any(part.startswith(".") and part != ".github" for part in directory.relative_to(root).parts):
         continue
-    depth = len(directory.relative_to(root).parts)
+    depth = len(relative.parts)
     if depth > 3:
         continue
-    rel = directory.relative_to(root)
-    dir_name = "/" if rel == Path(".") else "/" + rel.as_posix()
+    dir_name = "/" if relative == Path(".") else "/" + relative.as_posix()
 
     def has(pattern):
         return any(directory.glob(pattern))
@@ -99,29 +131,40 @@ PY
 
     if [[ ! -f .github/dependabot.yml ]]; then
       echo "No supported dependency manifest found."
+      echo "| $repository | $alert_count | no supported manifest |" >> "$summary"
       continue
     fi
 
-    if git diff --quiet -- .github/dependabot.yml; then
-      echo "Dependabot configuration already present."
+    if [[ "$DRY_RUN" == "true" ]]; then
+      echo "Dry run: would propose Dependabot configuration."
+      echo "| $repository | $alert_count | dry-run configuration proposed |" >> "$summary"
       continue
     fi
 
     branch="security/dependabot-config"
     if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
       echo "Configuration branch already exists; skipping."
+      echo "| $repository | $alert_count | configuration branch exists |" >> "$summary"
       continue
     fi
 
-    git switch -c "$branch" "origin/$default_branch"
+    if ! git switch -c "$branch" "origin/$default_branch"; then
+      echo "Unable to create configuration branch."
+      echo "| $repository | $alert_count | branch creation failed |" >> "$summary"
+      continue
+    fi
     git add .github/dependabot.yml
-    git commit -m "Configure automated security dependency updates"
+    if ! git diff --cached --quiet; then
+      git commit -m "Configure automated security dependency updates"
+    fi
     if git push origin "HEAD:$branch"; then
       gh pr create --repo "$repository" --base "$default_branch" --head "$branch" \
         --title "Configure Dependabot security updates" \
         --body "Automated configuration for repository dependency security updates." || true
+      echo "| $repository | $alert_count | configuration branch pushed |" >> "$summary"
     else
       echo "Unable to push configuration branch."
+      echo "| $repository | $alert_count | push failed |" >> "$summary"
     fi
-  )
+  ) || echo "::warning::Repository processing failed: $repository"
 done

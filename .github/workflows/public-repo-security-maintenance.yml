@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report and validate only; do not push branches or open pull requests"
+        required: false
+        default: "false"
+        type: boolean
 
 permissions:
   contents: read
@@ -15,18 +21,23 @@ concurrency:
 jobs:
   maintain-security:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Configure GitHub CLI
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
-        run: gh auth setup-git
+        run: |
+          test -n "$GH_TOKEN"
+          gh auth setup-git
 
       - name: Enable and configure security updates
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           SECURITY_OWNER: KiptooMannu
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
           bash .github/scripts/configure-public-repo-security.sh
