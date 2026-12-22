@@ -1,0 +1,28 @@
+name: Public repository security maintenance
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maintain-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: gh auth setup-git
+
+      - name: Enable and configure security updates
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          SECURITY_OWNER: KiptooMannu
+        run: |
+          bash .github/scripts/configure-public-repo-security.sh
