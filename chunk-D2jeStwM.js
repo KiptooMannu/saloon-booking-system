@@ -1,1 +1,0 @@
-import{It as cE,O as s,Qt as p,st as N}from"./main-D6S6NPZ3.js";var o=class t{http=p(cE);getSettings(){return this.http.get(`${s.apiBaseUrl}/settings`)}saveSettings(s$1){return this.http.put(`${s.apiBaseUrl}/settings`,s$1)}static ɵfac=function(a){return new(a||t)};static ɵprov=N({token:t,factory:t.ɵfac,providedIn:`root`})};export{o as t};
