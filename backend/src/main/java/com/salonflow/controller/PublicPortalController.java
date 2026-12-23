@@ -2,9 +2,12 @@ package com.salonflow.controller;
 
 import com.salonflow.dto.ApiDtos.*;
 import com.salonflow.service.*;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,7 +37,7 @@ public class PublicPortalController {
     }
 
     @GetMapping("/portal")
-    public PublicPortalDto getPortal() {
+    public ResponseEntity<PublicPortalDto> getPortal() {
         BusinessSettingsDto settings = settingsService.getSettings();
         List<CategoryDto> categories = catalogService.getCategories();
         List<ServiceDto> services = catalogService.getAllServices(true);
@@ -63,6 +66,17 @@ public class PublicPortalController {
             ))
             .toList();
 
-        return new PublicPortalDto(settings, categories, services, employees, reviews, reviewCustomers);
+        PublicPortalDto payload = new PublicPortalDto(
+            settings,
+            categories,
+            services,
+            employees,
+            reviews,
+            reviewCustomers
+        );
+
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic().staleWhileRevalidate(Duration.ofSeconds(300)))
+            .body(payload);
     }
 }

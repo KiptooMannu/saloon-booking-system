@@ -90,7 +90,7 @@ public class EmployeeService {
             user.setAvatarUrl(
                 req.avatarUrl() != null && !req.avatarUrl().isBlank()
                     ? req.avatarUrl().trim()
-                    : "/images/user/user-02.jpg"
+                    : ""
             );
             user.setActive(req.active());
             user.setCreatedAt(Instant.now());
@@ -119,10 +119,10 @@ public class EmployeeService {
         emp.setPhone(req.phone().trim());
         emp.setSpecialization(req.specialization().trim());
         emp.setBio(req.bio() != null ? req.bio().trim() : "");
-        if (req.avatarUrl() != null && !req.avatarUrl().isBlank()) {
+        if (req.avatarUrl() != null) {
             emp.setAvatarUrl(req.avatarUrl().trim());
         } else if (emp.getAvatarUrl() == null) {
-            emp.setAvatarUrl("/images/user/user-02.jpg");
+            emp.setAvatarUrl("");
         }
         emp.setActive(req.active());
 
