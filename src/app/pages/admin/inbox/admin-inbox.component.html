@@ -1,0 +1,213 @@
+<app-page-breadcrumb pageTitle="Inbox & Live Chat" />
+
+@if (noticeMsg()) {
+  <div class="mb-4">
+    <app-alert variant="success" title="Updated" [message]="noticeMsg()" />
+  </div>
+}
+@if (errorMsg()) {
+  <div class="mb-4">
+    <app-alert variant="error" title="Error" [message]="errorMsg()" />
+  </div>
+}
+
+<div class="grid h-[calc(100vh-14rem)] min-h-[540px] grid-cols-1 overflow-hidden rounded-2xl border border-gray-200 bg-white lg:grid-cols-12 dark:border-gray-800 dark:bg-white/[0.03]">
+  <!-- Left: Conversation List -->
+  <aside class="flex flex-col border-b border-gray-200 lg:col-span-4 lg:border-b-0 lg:border-e dark:border-gray-800">
+    <div class="space-y-3 border-b border-gray-200 p-4 dark:border-gray-800">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="size-2.5 rounded-full bg-emerald-500"></span>
+          <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            Online ({{ chatService.wsConnected() ? 'Live WebSocket' : 'Syncing' }})
+          </span>
+        </div>
+        <button type="button" (click)="loadConversations()" class="text-xs font-semibold text-violet-600 hover:underline dark:text-violet-400">
+          Refresh
+        </button>
+      </div>
+
+      <input
+        type="search"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+        placeholder="Search clients, bookings, messages..."
+        class="h-10 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+      />
+
+      <div class="flex flex-wrap gap-1.5">
+        @for (tab of [
+          { id: 'ALL', label: 'All' },
+          { id: 'BOOKING', label: 'Bookings' },
+          { id: 'ENQUIRY', label: 'Enquiries' },
+          { id: 'UNREAD', label: 'Unread (' + unreadTotal() + ')' }
+        ]; track tab.id) {
+          <button
+            type="button"
+            (click)="activeFilter.set($any(tab.id))"
+            class="rounded-full px-3 py-1 text-[11px] font-semibold transition"
+            [ngClass]="
+              activeFilter() === tab.id
+                ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300'
+            "
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+      @if (loading()) {
+        <p class="p-6 text-center text-xs text-gray-400">Loading inbox...</p>
+      } @else {
+        @for (conv of filteredConversations(); track conv.id) {
+          <button
+            type="button"
+            (click)="selectConversation(conv)"
+            class="w-full p-4 text-start transition hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+            [ngClass]="selectedConv()?.id === conv.id ? 'bg-violet-50/70 dark:bg-violet-500/10' : ''"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ conv.visitorName }}</p>
+              @if (conv.unreadAdminCount > 0) {
+                <span class="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  {{ conv.unreadAdminCount }}
+                </span>
+              }
+            </div>
+            <div class="mt-1 flex items-center gap-1.5">
+              <span
+                class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                [ngClass]="conv.type === 'BOOKING' ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'"
+              >
+                {{ conv.type === 'BOOKING' ? conv.bookingReference : 'ENQUIRY' }}
+              </span>
+              @if (conv.type === 'BOOKING') {
+                <span
+                  class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  [ngClass]="conv.depositPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'"
+                >
+                  {{ conv.depositPaid ? 'Deposit Paid' : 'Fee Pending' }}
+                </span>
+              }
+            </div>
+            <p class="mt-1.5 truncate text-xs text-gray-500 dark:text-gray-400">{{ conv.lastMessagePreview }}</p>
+          </button>
+        } @empty {
+          <p class="p-8 text-center text-xs text-gray-400">No conversations match your filter.</p>
+        }
+      }
+    </div>
+  </aside>
+
+  <!-- Right: Active Thread -->
+  <section class="flex flex-col lg:col-span-8">
+    @if (selectedConv(); as conv) {
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <div>
+          <h2 class="text-base font-bold text-gray-900 dark:text-white">{{ conv.visitorName }}</h2>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ conv.visitorEmail || 'No email' }} · {{ conv.visitorPhone || 'No phone' }}
+          </p>
+        </div>
+
+        @if (conv.type === 'BOOKING') {
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="text-end text-xs">
+              <p class="font-semibold text-gray-900 dark:text-white">{{ conv.serviceName }} · {{ conv.appointmentDate }} {{ conv.appointmentTime }}</p>
+              @if (conv.depositAmount != null) {
+                <p class="text-gray-500 dark:text-gray-400">
+                  Deposit: <strong>{{ formatMoney(conv.depositAmount) }}</strong>
+                  @if (conv.totalPrice != null) {
+                    <span> / Total {{ formatMoney(conv.totalPrice) }}</span>
+                  }
+                </p>
+              }
+            </div>
+            @if (!conv.depositPaid) {
+              <button
+                type="button"
+                (click)="verifyDepositAndConfirm()"
+                class="h-9 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                Mark 50% Deposit Paid &amp; Confirm
+              </button>
+            } @else {
+              <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
+                Deposit Verified
+              </span>
+            }
+          </div>
+        }
+      </header>
+
+      <div class="flex-1 space-y-3 overflow-y-auto bg-gray-50 p-5 dark:bg-gray-950">
+        @for (msg of messages(); track msg.id) {
+          @if (msg.senderRole === 'SYSTEM') {
+            <div class="mx-auto max-w-xl rounded-xl border border-violet-200 bg-white p-3.5 text-xs leading-5 whitespace-pre-line text-gray-700 dark:border-violet-500/30 dark:bg-gray-900 dark:text-gray-300">
+              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">{{ msg.senderName }}</p>
+              {{ msg.body }}
+            </div>
+          } @else {
+            <div
+              class="flex flex-col"
+              [ngClass]="msg.senderRole === 'ADMIN' ? 'items-end' : 'items-start'"
+            >
+              <div
+                class="max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-6 whitespace-pre-line"
+                [ngClass]="
+                  msg.senderRole === 'ADMIN'
+                    ? 'bg-violet-600 text-white'
+                    : 'border border-gray-200 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100'
+                "
+              >
+                {{ msg.body }}
+              </div>
+              <span class="mt-1 text-[10px] text-gray-400">{{ msg.senderName }}</span>
+            </div>
+          }
+        }
+        @if (typingLabel()) {
+          <p class="text-xs italic text-gray-400">{{ typingLabel() }}</p>
+        }
+      </div>
+
+      <!-- Quick Replies -->
+      <div class="flex flex-wrap gap-1.5 border-t border-gray-100 bg-white px-4 pt-3 dark:border-gray-800 dark:bg-gray-900">
+        @for (tpl of quickReplies; track tpl) {
+          <button
+            type="button"
+            (click)="applyQuickReply(tpl)"
+            class="max-w-xs truncate rounded-full border border-gray-200 px-3 py-1 text-[11px] text-gray-600 hover:border-violet-400 hover:text-violet-700 dark:border-gray-700 dark:text-gray-300"
+          >
+            {{ tpl }}
+          </button>
+        }
+      </div>
+
+      <form (ngSubmit)="sendReply()" class="flex gap-2 bg-white p-4 dark:bg-gray-900">
+        <input
+          type="text"
+          [ngModel]="replyText()"
+          (ngModelChange)="replyText.set($event); onTyping()"
+          name="adminReply"
+          placeholder="Reply to client..."
+          class="h-11 min-w-0 flex-1 rounded-xl border border-gray-300 bg-transparent px-4 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+        />
+        <button
+          type="submit"
+          [disabled]="sending() || !replyText().trim()"
+          class="h-11 rounded-xl bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-violet-600 disabled:opacity-40 dark:bg-violet-600"
+        >
+          Send Reply
+        </button>
+      </form>
+    } @else {
+      <div class="flex flex-1 items-center justify-center p-10 text-center text-sm text-gray-400">
+        Select a conversation to reply in real time.
+      </div>
+    }
+  </section>
+</div>

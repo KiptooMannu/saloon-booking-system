@@ -11,6 +11,7 @@ import {
   timeout,
 } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { setActiveCurrency, setActiveDepositPercent } from '../utils/salon-format.utils';
 import {
   BusinessSettings,
   Customer,
@@ -53,6 +54,8 @@ export class PublicPortalService {
         return null;
       }
       this.memoryCache = parsed;
+      setActiveCurrency(parsed.payload.settings?.currency);
+      setActiveDepositPercent(parsed.payload.settings?.depositPercent ?? 50);
       return parsed.payload;
     } catch {
       return null;
@@ -100,6 +103,8 @@ export class PublicPortalService {
   }
 
   private saveCache(payload: PublicPortalPayload): void {
+    setActiveCurrency(payload.settings?.currency);
+    setActiveDepositPercent(payload.settings?.depositPercent ?? 50);
     const entry = { savedAt: Date.now(), payload };
     this.memoryCache = entry;
     try {

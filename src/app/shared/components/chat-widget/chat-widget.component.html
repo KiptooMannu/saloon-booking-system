@@ -1,0 +1,257 @@
+<!-- Floating Chat Launcher -->
+<div class="fixed bottom-5 end-5 z-50 flex flex-col items-end gap-3">
+  @if (chatService.widgetOpen()) {
+    <div class="flex h-[520px] w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900">
+      <!-- Header -->
+      <div class="flex items-center justify-between bg-stone-950 px-4 py-3.5 text-white dark:bg-violet-700">
+        <div class="flex items-center gap-2.5">
+          @if (selectedConv()) {
+            <button
+              type="button"
+              (click)="backToList()"
+              aria-label="Back to chats"
+              class="rounded-lg bg-white/15 px-2 py-1 text-xs hover:bg-white/25"
+            >
+              ←
+            </button>
+          }
+          <div>
+            <p class="text-sm font-bold leading-tight">Studio Inbox</p>
+            <p class="mt-0.5 flex items-center gap-1.5 text-[11px] text-emerald-300">
+              <span class="size-2 rounded-full bg-emerald-400"></span>
+              Studio Owner · Online
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="chatService.closeWidget()"
+          aria-label="Close chat"
+          class="flex size-8 items-center justify-center rounded-full bg-white/15 text-sm hover:bg-white/25"
+        >
+          ✕
+        </button>
+      </div>
+
+      @if (errorMsg()) {
+        <div class="bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+          {{ errorMsg() }}
+        </div>
+      }
+
+      @if (selectedConv(); as conv) {
+        <!-- Booking Fee Summary Banner -->
+        @if (conv.type === 'BOOKING') {
+          <div class="border-b border-gray-200 bg-violet-50 px-4 py-2.5 text-xs dark:border-gray-800 dark:bg-violet-500/10">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-violet-900 dark:text-violet-200">
+                {{ conv.bookingReference }} · {{ conv.serviceName || 'Booking' }}
+              </span>
+              <span
+                class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                [ngClass]="conv.depositPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'"
+              >
+                {{ conv.depositPaid ? 'Deposit Paid' : 'Fee Pending' }}
+              </span>
+            </div>
+            @if (conv.depositAmount != null) {
+              <p class="mt-1 text-violet-800 dark:text-violet-300">
+                {{ depositPercent() }}% Booking Fee: <strong>{{ formatMoney(conv.depositAmount) }}</strong>
+                @if (conv.totalPrice != null) {
+                  <span> · Total: {{ formatMoney(conv.totalPrice) }}</span>
+                }
+              </p>
+            }
+          </div>
+        }
+
+        <!-- Messages -->
+        <div class="flex-1 space-y-2.5 overflow-y-auto bg-gray-50 p-3.5 dark:bg-gray-950">
+          @if (loading()) {
+            <p class="text-center text-xs text-gray-400">Loading messages...</p>
+          }
+          @for (msg of messages(); track msg.id) {
+            @if (msg.senderRole === 'SYSTEM') {
+              <div class="rounded-xl border border-violet-200 bg-white p-3 text-[11px] leading-5 whitespace-pre-line text-gray-700 dark:border-violet-500/30 dark:bg-gray-900 dark:text-gray-300">
+                <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                  {{ msg.senderName }}
+                </p>
+                {{ msg.body }}
+              </div>
+            } @else {
+              <div
+                class="flex flex-col"
+                [ngClass]="msg.senderRole === 'CUSTOMER' ? 'items-end' : 'items-start'"
+              >
+                <div
+                  class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-5 whitespace-pre-line"
+                  [ngClass]="
+                    msg.senderRole === 'CUSTOMER'
+                      ? 'bg-stone-950 text-white dark:bg-violet-600'
+                      : 'border border-gray-200 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100'
+                  "
+                >
+                  {{ msg.body }}
+                </div>
+                <span class="mt-0.5 text-[10px] text-gray-400">{{ msg.senderName }}</span>
+              </div>
+            }
+          }
+          @if (typingLabel()) {
+            <p class="text-[11px] italic text-gray-400">{{ typingLabel() }}</p>
+          }
+        </div>
+
+        <!-- Reply Composer -->
+        <form (ngSubmit)="sendReply()" class="flex gap-2 border-t border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
+          <input
+            type="text"
+            [ngModel]="replyText()"
+            (ngModelChange)="replyText.set($event); onTyping()"
+            name="replyText"
+            placeholder="Write a message..."
+            class="h-10 min-w-0 flex-1 rounded-xl border border-gray-300 bg-transparent px-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+          />
+          <button
+            type="submit"
+            [disabled]="sending() || !replyText().trim()"
+            class="h-10 rounded-xl bg-stone-950 px-4 text-xs font-semibold text-white hover:bg-violet-600 disabled:opacity-40 dark:bg-violet-600"
+          >
+            Send
+          </button>
+        </form>
+      } @else {
+        <!-- Mode Tabs -->
+        <div class="grid grid-cols-2 border-b border-gray-200 bg-white text-xs font-semibold dark:border-gray-800 dark:bg-gray-900">
+          <button
+            type="button"
+            (click)="activeTab.set('ENQUIRY'); errorMsg.set('')"
+            class="py-2.5 transition"
+            [ngClass]="activeTab() === 'ENQUIRY' ? 'border-b-2 border-violet-600 text-violet-700 dark:text-violet-300' : 'text-gray-500'"
+          >
+            General Enquiry
+          </button>
+          <button
+            type="button"
+            (click)="activeTab.set('BOOKING'); errorMsg.set('')"
+            class="py-2.5 transition"
+            [ngClass]="activeTab() === 'BOOKING' ? 'border-b-2 border-violet-600 text-violet-700 dark:text-violet-300' : 'text-gray-500'"
+          >
+            Booking Fee Chat
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+          @if (activeTab() === 'ENQUIRY') {
+            <form (ngSubmit)="startEnquiry()" class="space-y-2.5">
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Ask about services, tattoo designs, pricing, or availability.
+              </p>
+              <input
+                type="text"
+                [ngModel]="visitorName()"
+                (ngModelChange)="visitorName.set($event)"
+                name="visitorName"
+                placeholder="Your full name *"
+                class="h-10 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+              />
+              <div class="grid grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  [ngModel]="visitorEmail()"
+                  (ngModelChange)="visitorEmail.set($event)"
+                  name="visitorEmail"
+                  placeholder="Email (optional)"
+                  class="h-10 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+                />
+                <input
+                  type="tel"
+                  [ngModel]="visitorPhone()"
+                  (ngModelChange)="visitorPhone.set($event)"
+                  name="visitorPhone"
+                  placeholder="Phone (optional)"
+                  class="h-10 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+                />
+              </div>
+              <textarea
+                rows="3"
+                [ngModel]="initialMessage()"
+                (ngModelChange)="initialMessage.set($event)"
+                name="initialMessage"
+                placeholder="How can we help you? *"
+                class="w-full rounded-xl border border-gray-300 bg-transparent p-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+              ></textarea>
+              <button
+                type="submit"
+                [disabled]="sending()"
+                class="h-10 w-full rounded-xl bg-stone-950 text-xs font-semibold text-white hover:bg-violet-600 disabled:opacity-40 dark:bg-violet-600"
+              >
+                {{ sending() ? 'Starting Chat...' : 'Start Live Chat' }}
+              </button>
+            </form>
+          } @else {
+            <form (ngSubmit)="openBookingByReference()" class="space-y-2.5">
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Enter your booking reference to chat about your {{ depositPercent() }}% booking fee and confirm your appointment.
+              </p>
+              <div class="flex gap-2">
+                <input
+                  type="text"
+                  [ngModel]="bookingRefInput()"
+                  (ngModelChange)="bookingRefInput.set($event)"
+                  name="bookingRefInput"
+                  placeholder="e.g. SF-20261223-..."
+                  class="h-10 min-w-0 flex-1 rounded-xl border border-gray-300 bg-transparent px-3 text-xs outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  [disabled]="loading()"
+                  class="h-10 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-40"
+                >
+                  Open
+                </button>
+              </div>
+            </form>
+          }
+
+          @if (conversations().length > 0) {
+            <div class="border-t border-gray-200 pt-3 dark:border-gray-800">
+              <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">Your Recent Chats</p>
+              <div class="space-y-2">
+                @for (conv of conversations(); track conv.id) {
+                  <button
+                    type="button"
+                    (click)="selectConversation(conv)"
+                    class="w-full rounded-xl border border-gray-200 bg-gray-50 p-3 text-start transition hover:border-violet-300 dark:border-gray-800 dark:bg-gray-950"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold text-gray-900 dark:text-white">
+                        {{ conv.type === 'BOOKING' ? conv.bookingReference : 'General Enquiry' }}
+                      </span>
+                      <span class="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+                        {{ conv.type }}
+                      </span>
+                    </div>
+                    <p class="mt-1 truncate text-[11px] text-gray-500 dark:text-gray-400">{{ conv.lastMessagePreview }}</p>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <button
+    type="button"
+    (click)="toggleOpen()"
+    class="inline-flex h-13 items-center gap-2.5 rounded-full bg-stone-950 px-5 text-sm font-semibold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-violet-700 dark:bg-violet-600"
+  >
+    <span class="relative flex size-2.5">
+      <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+      <span class="relative inline-flex size-2.5 rounded-full bg-emerald-400"></span>
+    </span>
+    <span>{{ chatService.widgetOpen() ? 'Close Chat' : 'Chat Studio · Online' }}</span>
+  </button>
+</div>

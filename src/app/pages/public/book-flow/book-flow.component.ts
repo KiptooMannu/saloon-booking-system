@@ -31,6 +31,7 @@ import {
 import { AppointmentService } from '../../../core/services/appointment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AvailabilityService } from '../../../core/services/availability.service';
+import { ChatService } from '../../../core/services/chat.service';
 import { CustomerService } from '../../../core/services/customer.service';
 import {
   PublicPortalPayload,
@@ -43,12 +44,14 @@ import {
   resolveAssetUrl as resolveAsset,
 } from '../../../core/utils/asset-url.utils';
 import {
+  calculateDeposit,
   formatDuration,
   formatKes,
   getAppointmentStatusBadgeColor,
   getAppointmentStatusLabel,
 } from '../../../core/utils/salon-format.utils';
 import { PublicHeaderComponent } from '../../../layout/shell/public-header/public-header.component';
+import { ChatWidgetComponent } from '../../../shared/components/chat-widget/chat-widget.component';
 import { AlertComponent } from '../../../shared/components/ui/alert/alert.component';
 import { BadgeComponent } from '../../../shared/components/ui/badge/badge.component';
 import { ButtonComponent } from '../../../shared/components/ui/button/button.component';
@@ -85,6 +88,7 @@ const SERVICES_PER_PAGE = 6;
     ReactiveFormsModule,
     RouterModule,
     PublicHeaderComponent,
+    ChatWidgetComponent,
     ButtonComponent,
     InputDirective,
     BadgeComponent,
@@ -98,6 +102,7 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly customerService = inject(CustomerService);
   private readonly availabilityService = inject(AvailabilityService);
   private readonly appointmentService = inject(AppointmentService);
+  private readonly chatService = inject(ChatService);
   private readonly route = inject(ActivatedRoute);
 
   private fp?: flatpickr.Instance;
@@ -195,6 +200,8 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly formatKes = formatKes;
   readonly formatDuration = formatDuration;
+  readonly calculateDeposit = calculateDeposit;
+  readonly depositPercent = computed(() => this.settings().depositPercent ?? 50);
   readonly getStatusLabel = getAppointmentStatusLabel;
   readonly getStatusColor = getAppointmentStatusBadgeColor;
   readonly getInitials = getInitials;
@@ -426,6 +433,10 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
           this.loadAvailability();
         },
       });
+  }
+
+  openBookingFeeInbox(bookingReference: string): void {
+    this.chatService.openWidgetForBooking(bookingReference);
   }
 
   bookAnother(): void {

@@ -130,6 +130,14 @@ export const routes: Routes = [
         title: 'Notifications & Audit Log | SalonFlow',
       },
       {
+        path: 'inbox',
+        loadComponent: () =>
+          import('./pages/admin/inbox/admin-inbox.component').then(
+            (m) => m.AdminInboxComponent,
+          ),
+        title: 'Inbox & Live Chat | SalonFlow',
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./pages/admin/settings/admin-settings.component').then(

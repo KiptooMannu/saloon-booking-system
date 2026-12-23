@@ -295,6 +295,9 @@
                   <p class="text-base font-bold text-gray-900 dark:text-white tabular-nums">
                     {{ formatKes(service.priceKes) }}
                   </p>
+                  <p class="text-[11px] font-medium text-violet-600 dark:text-violet-400 tabular-nums">
+                    {{ depositPercent() }}% deposit: {{ formatKes(calculateDeposit(service.priceKes, depositPercent())) }}
+                  </p>
                 </div>
                 <div class="flex items-center gap-2">
                   <button
@@ -597,7 +600,7 @@
                 <p class="text-xs text-gray-400">Tap treatments on the left to build an estimate.</p>
               }
             </div>
-            <dl class="mt-4 space-y-1.5 text-sm">
+            <div class="mt-4 space-y-1.5 text-sm">
               <div class="flex justify-between">
                 <dt class="text-gray-500 dark:text-gray-400">Estimated time</dt>
                 <dd class="font-semibold text-gray-900 dark:text-white">{{ formatDuration(plannerTotals().durationMinutes) }}</dd>
@@ -606,7 +609,11 @@
                 <dt class="text-gray-500 dark:text-gray-400">Estimated total</dt>
                 <dd class="text-lg font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(plannerTotals().priceKes) }}</dd>
               </div>
-            </dl>
+              <div class="flex justify-between rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">
+                <dt class="font-semibold">{{ depositPercent() }}% Booking Fee Deposit</dt>
+                <dd class="font-bold tabular-nums">{{ formatKes(calculateDeposit(plannerTotals().priceKes, depositPercent())) }}</dd>
+              </div>
+            </div>
             <a
               [routerLink]="['/book']"
               [queryParams]="plannerServices().length > 0 ? { serviceId: plannerServices()[0].id } : {}"
@@ -812,4 +819,6 @@
       </div>
     </div>
   }
+  <!-- Floating Real-Time Studio Chat Widget -->
+  <app-chat-widget />
 </div>

@@ -59,19 +59,25 @@ export class AppHeaderComponent implements AfterViewInit, OnDestroy {
     if (!q) return;
     const role = this.authService.currentRole();
     if (role === 'ADMIN') {
-      if (q.includes('cal') || q.includes('book') || q.includes('walk')) {
+      if (q.includes('inbox') || q.includes('chat') || q.includes('messag') || q.includes('enquir') || q.includes('deposit')) {
+        this.router.navigate(['/admin/inbox']);
+      } else if (q.includes('cal') || q.includes('book') || q.includes('walk') || q.includes('appoint')) {
         this.router.navigate(['/admin/calendar']);
-      } else if (q.includes('serv')) {
+      } else if (q.includes('serv') || q.includes('tattoo') || q.includes('hair') || q.includes('nail')) {
         this.router.navigate(['/admin/services']);
-      } else if (q.includes('emp') || q.includes('staff')) {
+      } else if (q.includes('emp') || q.includes('staff') || q.includes('spec')) {
         this.router.navigate(['/admin/employees']);
-      } else if (q.includes('cust') || q.includes('crm')) {
+      } else if (q.includes('cust') || q.includes('crm') || q.includes('client')) {
         this.router.navigate(['/admin/customers']);
-      } else if (q.includes('pay') || q.includes('mpesa')) {
+      } else if (q.includes('pay') || q.includes('mpesa') || q.includes('fee')) {
         this.router.navigate(['/admin/payments']);
-      } else if (q.includes('rep')) {
+      } else if (q.includes('rep') || q.includes('analyt')) {
         this.router.navigate(['/admin/reports']);
-      } else if (q.includes('set')) {
+      } else if (q.includes('rev')) {
+        this.router.navigate(['/admin/reviews']);
+      } else if (q.includes('notif') || q.includes('audit') || q.includes('log')) {
+        this.router.navigate(['/admin/notifications']);
+      } else if (q.includes('set') || q.includes('curr')) {
         this.router.navigate(['/admin/settings']);
       } else {
         this.router.navigate(['/admin/dashboard']);

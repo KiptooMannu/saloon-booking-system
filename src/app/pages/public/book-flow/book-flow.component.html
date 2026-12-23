@@ -44,10 +44,37 @@
               <dt class="text-gray-500 dark:text-gray-400">Estimated Total</dt>
               <dd class="font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(booked.priceSnapshotKes) }}</dd>
             </div>
+            <div class="flex justify-between border-t border-gray-200 pt-2 dark:border-gray-800">
+              <dt class="font-semibold text-violet-700 dark:text-violet-300">{{ depositPercent() }}% Booking Fee Deposit</dt>
+              <dd class="font-bold text-violet-700 dark:text-violet-300 tabular-nums">
+                {{ formatKes(booked.depositAmountKes || calculateDeposit(booked.priceSnapshotKes, depositPercent())) }}
+              </dd>
+            </div>
+            <div class="flex justify-between text-xs">
+              <dt class="text-gray-500 dark:text-gray-400">Remaining Balance at Studio</dt>
+              <dd class="font-medium text-gray-700 dark:text-gray-300 tabular-nums">
+                {{ formatKes(booked.priceSnapshotKes - (booked.depositAmountKes || calculateDeposit(booked.priceSnapshotKes, depositPercent()))) }}
+              </dd>
+            </div>
           </dl>
         </div>
 
-        <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <div class="mx-auto mt-5 max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-4 text-start text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <p class="font-bold">Action Required: Complete Your {{ depositPercent() }}% Booking Fee</p>
+          <p class="mt-1 leading-5">
+            To secure your appointment slot, please message our Studio Owner in the live Inbox below to receive payment instructions and submit your booking fee.
+          </p>
+        </div>
+
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            (click)="openBookingFeeInbox(booked.bookingReference)"
+            class="inline-flex h-11 items-center gap-2 rounded-[10px] bg-violet-600 px-6 text-sm font-semibold text-white shadow-lg transition hover:bg-violet-700"
+          >
+            <span class="size-2 rounded-full bg-emerald-300"></span>
+            Proceed to Make a Booking Fee (Open Inbox)
+          </button>
           @if (currentUser()?.role === 'CUSTOMER') {
             <a
               routerLink="/customer/dashboard"
@@ -490,6 +517,24 @@
               </span>
             </div>
 
+            <div class="mt-3 space-y-1.5 rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-200">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">{{ depositPercent() }}% Booking Fee Deposit</span>
+                <span class="font-bold tabular-nums">
+                  {{ formatKes(calculateDeposit(selectedService()?.priceKes || 0, depositPercent())) }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] opacity-80">
+                <span>Balance due at studio</span>
+                <span class="tabular-nums">
+                  {{ formatKes((selectedService()?.priceKes || 0) - calculateDeposit(selectedService()?.priceKes || 0, depositPercent())) }}
+                </span>
+              </div>
+              <p class="pt-1 text-[11px] leading-4">
+                After submitting, click <strong>Proceed to Make a Booking Fee</strong> to chat directly with our Studio Owner in Inbox.
+              </p>
+            </div>
+
             <p class="mt-3 rounded-xl bg-gray-50 p-3 text-xs text-gray-600 dark:bg-white/[0.04] dark:text-gray-400">
               @if (settings().bookingMode === 'MANUAL_APPROVAL') {
                 Initial booking status is <strong>Pending</strong> until an administrator approves your slot.
@@ -517,4 +562,5 @@
       }
     }
   </div>
+  <app-chat-widget />
 </div>

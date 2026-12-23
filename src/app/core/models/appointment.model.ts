@@ -21,6 +21,9 @@ export interface Appointment {
   notes: string;
   cancellationReason?: string;
   priceSnapshotKes: number;
+  depositAmountKes?: number;
+  depositPaid?: boolean;
+  depositPaidAt?: string;
   createdAt: string;
   updatedAt: string;
 }

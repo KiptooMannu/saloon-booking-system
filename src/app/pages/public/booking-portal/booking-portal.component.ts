@@ -24,11 +24,13 @@ import {
   resolveAssetUrl as resolveAsset,
 } from '../../../core/utils/asset-url.utils';
 import {
+  calculateDeposit,
   formatDuration,
   formatKes,
   WEEKDAY_NAMES,
 } from '../../../core/utils/salon-format.utils';
 import { PublicHeaderComponent } from '../../../layout/shell/public-header/public-header.component';
+import { ChatWidgetComponent } from '../../../shared/components/chat-widget/chat-widget.component';
 
 type ServiceSortOption = 'recommended' | 'price-asc' | 'price-desc' | 'duration-asc' | 'name-asc';
 type GalleryFilter = 'ALL' | 'tattoo' | 'hair' | 'nails' | 'beauty';
@@ -409,7 +411,7 @@ const LOOKBOOK_ITEMS: LookbookItem[] = [
 
 @Component({
   selector: 'app-booking-portal',
-  imports: [CommonModule, RouterModule, PublicHeaderComponent],
+  imports: [CommonModule, RouterModule, PublicHeaderComponent, ChatWidgetComponent],
   templateUrl: './booking-portal.component.html',
 })
 export class BookingPortalComponent implements OnInit {
@@ -620,6 +622,8 @@ export class BookingPortalComponent implements OnInit {
 
   readonly formatKes = formatKes;
   readonly formatDuration = formatDuration;
+  readonly calculateDeposit = calculateDeposit;
+  readonly depositPercent = computed(() => this.settings().depositPercent ?? 50);
   readonly getInitials = getInitials;
   readonly getAvatarTone = getAvatarTone;
   readonly failedAvatarIds = signal<Set<string>>(new Set());

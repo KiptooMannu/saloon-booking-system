@@ -1,9 +1,54 @@
 import { AppointmentStatus, PaymentStatus } from '../models';
 import { BadgeColor } from '../../shared/components/ui/badge/badge.directive';
 
-export function formatKes(amount: number): string {
+let activeCurrencyCode = 'KES';
+let activeDepositPercent = 50;
+
+export function setActiveCurrency(currency: string | null | undefined): void {
+  const code = (currency ?? '').trim().toUpperCase();
+  if (code) {
+    activeCurrencyCode = code;
+    try {
+      localStorage.setItem('salonflow-currency', code);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+}
+
+export function getActiveCurrency(): string {
+  try {
+    const saved = localStorage.getItem('salonflow-currency');
+    if (saved) activeCurrencyCode = saved;
+  } catch {
+    // Ignore storage errors.
+  }
+  return activeCurrencyCode;
+}
+
+export function setActiveDepositPercent(percent: number | null | undefined): void {
+  if (typeof percent === 'number' && Number.isFinite(percent)) {
+    activeDepositPercent = Math.max(0, Math.min(100, Math.round(percent)));
+  }
+}
+
+export function getActiveDepositPercent(): number {
+  return activeDepositPercent;
+}
+
+export function calculateDeposit(amount: number, percent = activeDepositPercent): number {
   const safe = Number.isFinite(amount) ? amount : 0;
-  return `KES ${safe.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`;
+  return Math.round((safe * percent) / 100);
+}
+
+export function formatMoney(amount: number, currencyOverride?: string): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const code = (currencyOverride ?? getActiveCurrency()).toUpperCase();
+  return `${code} ${safe.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+
+export function formatKes(amount: number): string {
+  return formatMoney(amount);
 }
 
 export function formatDuration(minutes: number): string {
