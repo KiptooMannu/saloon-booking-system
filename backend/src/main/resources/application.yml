@@ -47,6 +47,11 @@ spring:
             enable: true
 
 app:
+  openwa:
+    base-url: ${OPENWA_BASE_URL:}
+    api-key: ${OPENWA_API_KEY:}
+    session-id: ${OPENWA_SESSION_ID:}
+    admin-phone: ${OPENWA_ADMIN_PHONE:+254113897004}
   cloudinary:
     cloud-name: ${CLOUDINARY_CLOUD_NAME:}
     api-key: ${CLOUDINARY_API_KEY:}

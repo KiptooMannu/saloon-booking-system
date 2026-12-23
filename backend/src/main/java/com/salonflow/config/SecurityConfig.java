@@ -68,6 +68,7 @@ public class SecurityConfig {
                     "/api/chat/my-conversations",
                     "/api/chat/conversations/*/messages",
                     "/api/promos/validate",
+                    "/api/whatsapp/webhook",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html"

@@ -25,6 +25,7 @@ public class ChatService {
     private final AuditLogRepository auditLogRepository;
     private final SecurityContextHelper securityContextHelper;
     private final ChatWebSocketHandler webSocketHandler;
+    private final OpenWaService openWaService;
 
     public ChatService(
         ChatConversationRepository conversationRepository,
@@ -33,7 +34,8 @@ public class ChatService {
         BusinessSettingsRepository settingsRepository,
         AuditLogRepository auditLogRepository,
         SecurityContextHelper securityContextHelper,
-        ChatWebSocketHandler webSocketHandler
+        ChatWebSocketHandler webSocketHandler,
+        OpenWaService openWaService
     ) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
@@ -42,6 +44,7 @@ public class ChatService {
         this.auditLogRepository = auditLogRepository;
         this.securityContextHelper = securityContextHelper;
         this.webSocketHandler = webSocketHandler;
+        this.openWaService = openWaService;
     }
 
     @Transactional(readOnly = true)
@@ -98,6 +101,12 @@ public class ChatService {
         ChatMessageEntity msg = saveMessage(conv.getId(), "CUSTOMER", conv.getVisitorName(), trimmedMsg, now);
         ChatConversationDto convDto = toConversationDto(conv);
         webSocketHandler.broadcastNewMessage(conv.getId(), toMessageDto(msg), convDto);
+
+        openWaService.notifyAdminAsync(
+            "New SalonFlow Enquiry\nFrom: " + conv.getVisitorName()
+                + (conv.getVisitorPhone() != null ? " (" + conv.getVisitorPhone() + ")" : "")
+                + "\nMessage: " + trimmedMsg
+        );
         return convDto;
     }
 
@@ -157,6 +166,9 @@ public class ChatService {
         ChatMessageEntity sysMsg = saveMessage(conv.getId(), "SYSTEM", "SalonFlow Booking Desk", welcome, now);
         ChatConversationDto convDto = toConversationDto(conv);
         webSocketHandler.broadcastNewMessage(conv.getId(), toMessageDto(sysMsg), convDto);
+
+        openWaService.notifyAdminAsync("New SalonFlow Booking!\nClient: " + apt.getCustomer().getFullName() + "\n" + welcome);
+        openWaService.notifyPhoneAsync(apt.getCustomer().getPhone(), welcome);
         return convDto;
     }
 
@@ -250,6 +262,7 @@ public class ChatService {
 
         ChatConversationDto dto = toConversationDto(conv);
         webSocketHandler.broadcastNewMessage(conv.getId(), toMessageDto(sysMsg), dto);
+        openWaService.notifyPhoneAsync(apt.getCustomer().getPhone(), notice);
         return dto;
     }
 
