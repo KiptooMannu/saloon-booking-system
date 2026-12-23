@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 export interface ChatMessage {
   id: string;
   conversationId: string;
-  senderRole: 'CUSTOMER' | 'ADMIN' | 'SYSTEM';
+  senderRole: 'CUSTOMER' | 'EMPLOYEE' | 'ADMIN' | 'SYSTEM';
   senderName: string;
   body: string;
   createdAt: string;
@@ -14,7 +14,7 @@ export interface ChatMessage {
 
 export interface ChatConversation {
   id: string;
-  type: 'ENQUIRY' | 'BOOKING';
+  type: 'ENQUIRY' | 'BOOKING' | 'EMPLOYEE';
   appointmentId?: string | null;
   bookingReference?: string | null;
   visitorName: string;
@@ -144,6 +144,17 @@ export class ChatService implements OnDestroy {
 
   getAllConversations(): Observable<ChatConversation[]> {
     return this.http.get<ChatConversation[]>(`${environment.apiBaseUrl}/chat/conversations`);
+  }
+
+  getPortalConversations(): Observable<ChatConversation[]> {
+    return this.http.get<ChatConversation[]>(`${environment.apiBaseUrl}/chat/portal-conversations`);
+  }
+
+  openEmployeeChat(employeeId: string, initialMessage?: string): Observable<ChatConversation> {
+    return this.http.post<ChatConversation>(`${environment.apiBaseUrl}/chat/employee-chat`, {
+      employeeId,
+      initialMessage: initialMessage?.trim() || undefined,
+    });
   }
 
   getMyConversations(): Observable<ChatConversation[]> {

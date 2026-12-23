@@ -68,6 +68,7 @@ const MENU_BY_ROLE: Record<UserRole, { main: NavItem[]; others: NavItem[] }> = {
     main: [
       { name: 'My Schedule', icon: ICONS.calendar, path: '/employee/schedule' },
       { name: 'My Availability', icon: ICONS.clock, path: '/employee/availability' },
+      { name: 'Messages', icon: ICONS.inbox, path: '/employee/messages' },
       { name: 'Appointment History', icon: ICONS.history, path: '/employee/history' },
     ],
     others: [],
@@ -77,6 +78,7 @@ const MENU_BY_ROLE: Record<UserRole, { main: NavItem[]; others: NavItem[] }> = {
       { name: 'My Dashboard', icon: ICONS.dashboard, path: '/customer/dashboard' },
       { name: 'Book Appointment', icon: ICONS.booking, path: '/book' },
       { name: 'My Appointments', icon: ICONS.calendar, path: '/customer/appointments' },
+      { name: 'My Messages', icon: ICONS.inbox, path: '/customer/messages' },
       { name: 'My Profile', icon: ICONS.customer, path: '/customer/profile' },
     ],
     others: [],

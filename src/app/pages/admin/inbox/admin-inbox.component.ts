@@ -9,19 +9,21 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { Employee } from '../../../core/models';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   ChatConversation,
   ChatMessage,
   ChatService,
 } from '../../../core/services/chat.service';
+import { EmployeeService } from '../../../core/services/employee.service';
 import { WhatsAppService } from '../../../core/services/whatsapp.service';
 import { extractApiError } from '../../../core/utils/api-error.utils';
 import { formatMoney } from '../../../core/utils/salon-format.utils';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { AlertComponent } from '../../../shared/components/ui/alert/alert.component';
 
-type InboxFilter = 'ALL' | 'BOOKING' | 'ENQUIRY' | 'UNREAD';
+type InboxFilter = 'ALL' | 'BOOKING' | 'ENQUIRY' | 'EMPLOYEE' | 'UNREAD';
 
 @Component({
   selector: 'app-admin-inbox',
@@ -31,7 +33,19 @@ type InboxFilter = 'ALL' | 'BOOKING' | 'ENQUIRY' | 'UNREAD';
 export class AdminInboxComponent implements OnInit, OnDestroy {
   readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
+  private readonly employeeService = inject(EmployeeService);
   private readonly whatsAppService = inject(WhatsAppService);
+
+  readonly employees = signal<Employee[]>([]);
+  readonly employeeSearch = signal<string>('');
+  readonly filteredEmployees = computed(() => {
+    const q = this.employeeSearch().trim().toLowerCase();
+    const list = this.employees();
+    if (!q) return list;
+    return list.filter((e) =>
+      `${e.fullName} ${e.email} ${e.specialization}`.toLowerCase().includes(q),
+    );
+  });
 
   readonly conversations = signal<ChatConversation[]>([]);
   readonly selectedConv = signal<ChatConversation | null>(null);
@@ -53,6 +67,7 @@ export class AdminInboxComponent implements OnInit, OnDestroy {
     return this.conversations().filter((c) => {
       if (filter === 'BOOKING' && c.type !== 'BOOKING') return false;
       if (filter === 'ENQUIRY' && c.type !== 'ENQUIRY') return false;
+      if (filter === 'EMPLOYEE' && c.type !== 'EMPLOYEE') return false;
       if (filter === 'UNREAD' && c.unreadAdminCount <= 0) return false;
       if (!q) return true;
       return `${c.visitorName} ${c.visitorEmail ?? ''} ${c.visitorPhone ?? ''} ${c.bookingReference ?? ''} ${c.serviceName ?? ''} ${c.lastMessagePreview}`
@@ -77,6 +92,10 @@ export class AdminInboxComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.chatService.connectSocket(true);
     this.loadConversations();
+    this.employeeService.getEmployees(false).subscribe({
+      next: (list) => this.employees.set(list),
+      error: () => {},
+    });
 
     this.sub.add(
       this.chatService.events$.subscribe((ev) => {
@@ -191,6 +210,19 @@ export class AdminInboxComponent implements OnInit, OnDestroy {
         this.noticeMsg.set(`Deposit verified & ${updated.bookingReference} confirmed!`);
       },
       error: (err) => this.errorMsg.set(extractApiError(err, 'Could not verify deposit.')),
+    });
+  }
+
+  startEmployeeChat(emp: Employee): void {
+    this.errorMsg.set('');
+    this.chatService.openEmployeeChat(emp.id).subscribe({
+      next: (conv) => {
+        this.upsertConversation(conv);
+        this.activeFilter.set('EMPLOYEE');
+        this.employeeSearch.set('');
+        this.selectConversation(conv);
+      },
+      error: (err) => this.errorMsg.set(extractApiError(err, 'Could not start employee chat.')),
     });
   }
 

@@ -194,6 +194,14 @@ export const routes: Routes = [
           ),
         title: 'Appointment History | SalonFlow',
       },
+      {
+        path: 'messages',
+        loadComponent: () =>
+          import('./pages/shared/portal-inbox/portal-inbox.component').then(
+            (m) => m.PortalInboxComponent,
+          ),
+        title: 'Messages | SalonFlow',
+      },
     ],
   },
   // Customer Portal
@@ -226,6 +234,14 @@ export const routes: Routes = [
             (m) => m.CustomerProfileComponent,
           ),
         title: 'My Profile | SalonFlow',
+      },
+      {
+        path: 'messages',
+        loadComponent: () =>
+          import('./pages/shared/portal-inbox/portal-inbox.component').then(
+            (m) => m.PortalInboxComponent,
+          ),
+        title: 'My Messages | SalonFlow',
       },
     ],
   },
