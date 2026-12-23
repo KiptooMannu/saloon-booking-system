@@ -24,6 +24,8 @@ export interface Appointment {
   depositAmountKes?: number;
   depositPaid?: boolean;
   depositPaidAt?: string;
+  promoCode?: string;
+  discountAmountKes?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,4 +47,5 @@ export interface BookingRequest {
   startTime: string; // HH:mm
   notes?: string;
   isWalkIn?: boolean;
+  promoCode?: string;
 }

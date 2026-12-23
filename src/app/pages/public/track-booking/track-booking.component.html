@@ -1,0 +1,132 @@
+<div class="min-h-screen bg-gray-50 dark:bg-gray-950">
+  <app-public-header />
+
+  <div class="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+    <div class="text-center">
+      <p class="text-xs font-bold uppercase tracking-[0.24em] text-violet-600 dark:text-violet-400">Self-service</p>
+      <h1 class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">Track Your Booking</h1>
+      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        Check your appointment status, deposit balance, or open your booking fee chat anytime. No login required.
+      </p>
+    </div>
+
+    <form (ngSubmit)="lookup()" class="mt-8 space-y-4 rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="track-ref" class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">Booking Reference</label>
+          <input
+            id="track-ref"
+            type="text"
+            [ngModel]="reference()"
+            (ngModelChange)="reference.set($event)"
+            name="reference"
+            placeholder="e.g. SF-20261223-..."
+            class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-4 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+          />
+        </div>
+        <div>
+          <label for="track-contact" class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">Email or Phone Used</label>
+          <input
+            id="track-contact"
+            type="text"
+            [ngModel]="contact()"
+            (ngModelChange)="contact.set($event)"
+            name="contact"
+            placeholder="you@example.com or +254..."
+            class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-4 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+          />
+        </div>
+      </div>
+
+      @if (errorMsg()) {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          {{ errorMsg() }}
+        </div>
+      }
+
+      <button
+        type="submit"
+        [disabled]="loading()"
+        class="h-11 w-full rounded-xl bg-gray-900 text-sm font-semibold text-white hover:bg-violet-600 disabled:opacity-40 dark:bg-violet-600"
+      >
+        {{ loading() ? 'Checking...' : 'Find My Booking' }}
+      </button>
+    </form>
+
+    @if (result(); as b) {
+      <div class="mt-6 rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4 dark:border-gray-800">
+          <div>
+            <p class="text-xs text-gray-400">Reference</p>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">{{ b.bookingReference }}</h2>
+          </div>
+          <div class="flex gap-2">
+            <span class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+              {{ b.status }}
+            </span>
+            <span
+              class="rounded-full px-3 py-1 text-xs font-bold"
+              [ngClass]="b.depositPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'"
+            >
+              {{ b.depositPaid ? 'Deposit Paid' : 'Booking Fee Pending' }}
+            </span>
+          </div>
+        </div>
+
+        <dl class="mt-4 space-y-2.5 text-sm">
+          <div class="flex justify-between">
+            <dt class="text-gray-500 dark:text-gray-400">Service</dt>
+            <dd class="font-semibold text-gray-900 dark:text-white">{{ b.serviceName }}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-gray-500 dark:text-gray-400">Specialist</dt>
+            <dd class="font-medium text-gray-900 dark:text-white">{{ b.employeeName }}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-gray-500 dark:text-gray-400">Date &amp; Time</dt>
+            <dd class="font-medium text-gray-900 dark:text-white">{{ b.date }} · {{ b.startTime }} - {{ b.endTime }}</dd>
+          </div>
+          @if (b.promoCode && b.discountAmount > 0) {
+            <div class="flex justify-between text-emerald-700 dark:text-emerald-400">
+              <dt>Promo ({{ b.promoCode }})</dt>
+              <dd class="font-semibold tabular-nums">-{{ formatMoney(b.discountAmount, b.currency) }}</dd>
+            </div>
+          }
+          <div class="flex justify-between border-t border-gray-100 pt-2.5 dark:border-gray-800">
+            <dt class="text-gray-500 dark:text-gray-400">Total Price</dt>
+            <dd class="font-bold text-gray-900 dark:text-white tabular-nums">{{ formatMoney(b.totalPrice, b.currency) }}</dd>
+          </div>
+          <div class="flex justify-between text-violet-700 dark:text-violet-300">
+            <dt class="font-semibold">Booking Fee Deposit</dt>
+            <dd class="font-bold tabular-nums">{{ formatMoney(b.depositAmount, b.currency) }}</dd>
+          </div>
+          <div class="flex justify-between text-xs">
+            <dt class="text-gray-500 dark:text-gray-400">Remaining Balance at Studio</dt>
+            <dd class="font-medium text-gray-700 dark:text-gray-300 tabular-nums">
+              {{ formatMoney(b.totalPrice - b.depositAmount, b.currency) }}
+            </dd>
+          </div>
+        </dl>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            (click)="openBookingChat(b.bookingReference)"
+            class="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 text-sm font-semibold text-white hover:bg-violet-700"
+          >
+            <span class="size-2 rounded-full bg-emerald-300"></span>
+            {{ b.depositPaid ? 'Open Booking Chat' : 'Proceed to Make a Booking Fee (Inbox)' }}
+          </button>
+          <a
+            routerLink="/book"
+            class="inline-flex h-11 items-center justify-center rounded-xl border border-gray-300 px-5 text-sm font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-200"
+          >
+            New Booking
+          </a>
+        </div>
+      </div>
+    }
+  </div>
+
+  <app-chat-widget />
+</div>

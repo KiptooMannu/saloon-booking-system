@@ -32,6 +32,7 @@ import { ThemeToggleButtonComponent } from '../../../shared/components/common/th
           <a routerLink="/book-portal" fragment="services" class="hover:text-brand-500 transition-colors">Services</a>
           <a routerLink="/book-portal" fragment="team" class="hover:text-brand-500 transition-colors">Team</a>
           <a routerLink="/book" class="hover:text-brand-500 transition-colors">Book Appointment</a>
+          <a routerLink="/track" class="hover:text-brand-500 transition-colors">Track Booking</a>
         </nav>
 
         <div class="flex items-center gap-2.5">

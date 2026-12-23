@@ -1,0 +1,152 @@
+<app-page-breadcrumb pageTitle="Promo Codes & Discounts" />
+
+@if (noticeMsg()) {
+  <div class="mb-4">
+    <app-alert variant="success" title="Updated" [message]="noticeMsg()" />
+  </div>
+}
+@if (errorMsg()) {
+  <div class="mb-4">
+    <app-alert variant="error" title="Error" [message]="errorMsg()" />
+  </div>
+}
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+  <form (ngSubmit)="createPromo()" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-4 dark:border-gray-800 dark:bg-white/[0.03]">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Create Promo Code</h2>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Code</label>
+      <input
+        type="text"
+        [ngModel]="code()"
+        (ngModelChange)="code.set($event)"
+        name="code"
+        placeholder="e.g. WELCOME10"
+        class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-sm uppercase outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+      />
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Description</label>
+      <input
+        type="text"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"
+        name="description"
+        placeholder="New client offer"
+        class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+      />
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Type</label>
+        <select
+          [ngModel]="discountType()"
+          (ngModelChange)="discountType.set($event)"
+          name="discountType"
+          class="h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+        >
+          <option value="PERCENT">Percent (%)</option>
+          <option value="FIXED">Fixed Amount</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Value</label>
+        <input
+          type="number"
+          min="1"
+          [ngModel]="discountValue()"
+          (ngModelChange)="discountValue.set($event)"
+          name="discountValue"
+          class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+        />
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Max Uses (optional)</label>
+        <input
+          type="number"
+          min="1"
+          [ngModel]="maxUses()"
+          (ngModelChange)="maxUses.set($event)"
+          name="maxUses"
+          placeholder="Unlimited"
+          class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+        />
+      </div>
+      <div>
+        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Expires (optional)</label>
+        <input
+          type="date"
+          [ngModel]="expiresAt()"
+          (ngModelChange)="expiresAt.set($event)"
+          name="expiresAt"
+          class="h-11 w-full rounded-xl border border-gray-300 bg-transparent px-3 text-sm outline-none focus:border-violet-500 dark:border-gray-700 dark:text-white"
+        />
+      </div>
+    </div>
+    <button type="submit" class="h-11 w-full rounded-xl bg-gray-900 text-sm font-semibold text-white hover:bg-violet-600 dark:bg-violet-600">
+      Save Promo Code
+    </button>
+  </form>
+
+  <div class="rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-8 dark:border-gray-800 dark:bg-white/[0.03]">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Active &amp; Past Codes</h2>
+    @if (loading()) {
+      <p class="mt-6 text-sm text-gray-400">Loading promo codes...</p>
+    } @else {
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-start text-sm">
+          <thead class="border-b border-gray-100 text-xs uppercase text-gray-400 dark:border-gray-800">
+            <tr>
+              <th class="py-3 text-start">Code</th>
+              <th class="py-3 text-start">Discount</th>
+              <th class="py-3 text-start">Usage</th>
+              <th class="py-3 text-start">Status</th>
+              <th class="py-3 text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+            @for (p of promos(); track p.id) {
+              <tr>
+                <td class="py-3">
+                  <p class="font-bold text-gray-900 dark:text-white">{{ p.code }}</p>
+                  <p class="text-xs text-gray-500">{{ p.description || 'No description' }}</p>
+                </td>
+                <td class="py-3 font-semibold text-violet-700 dark:text-violet-300">
+                  {{ p.discountType === 'PERCENT' ? p.discountValue + '% OFF' : formatMoney(p.discountValue) + ' OFF' }}
+                </td>
+                <td class="py-3 text-xs text-gray-600 dark:text-gray-300">
+                  {{ p.usedCount }} / {{ p.maxUses ?? '∞' }}
+                  @if (p.expiresAt) {
+                    <span class="block text-gray-400">Exp: {{ p.expiresAt }}</span>
+                  }
+                </td>
+                <td class="py-3">
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [ngClass]="p.active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'"
+                  >
+                    {{ p.active ? 'Active' : 'Paused' }}
+                  </span>
+                </td>
+                <td class="py-3 text-end space-x-2">
+                  <button type="button" (click)="toggleActive(p)" class="text-xs font-semibold text-violet-600 hover:underline">
+                    {{ p.active ? 'Pause' : 'Enable' }}
+                  </button>
+                  <button type="button" (click)="deletePromo(p)" class="text-xs font-semibold text-rose-600 hover:underline">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="py-10 text-center text-xs text-gray-400">No promo codes yet. Create your first code on the left.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

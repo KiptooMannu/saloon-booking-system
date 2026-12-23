@@ -33,6 +33,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AvailabilityService } from '../../../core/services/availability.service';
 import { ChatService } from '../../../core/services/chat.service';
 import { CustomerService } from '../../../core/services/customer.service';
+import { PromoService, ValidatePromoResult } from '../../../core/services/promo.service';
 import {
   PublicPortalPayload,
   PublicPortalService,
@@ -103,6 +104,7 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly availabilityService = inject(AvailabilityService);
   private readonly appointmentService = inject(AppointmentService);
   private readonly chatService = inject(ChatService);
+  private readonly promoService = inject(PromoService);
   private readonly route = inject(ActivatedRoute);
 
   private fp?: flatpickr.Instance;
@@ -134,6 +136,22 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly bookingError = signal<string>('');
   readonly confirmedAppointment = signal<Appointment | null>(null);
   readonly isSubmitting = signal<boolean>(false);
+  readonly promoCodeInput = signal<string>('');
+  readonly appliedPromo = signal<ValidatePromoResult | null>(null);
+  readonly promoError = signal<string>('');
+  readonly checkingPromo = signal<boolean>(false);
+
+  readonly effectiveTotal = computed(() => {
+    const promo = this.appliedPromo();
+    if (promo?.valid) return promo.finalPrice;
+    return this.selectedService()?.priceKes ?? 0;
+  });
+
+  readonly effectiveDeposit = computed(() => {
+    const promo = this.appliedPromo();
+    if (promo?.valid) return promo.depositAmount;
+    return calculateDeposit(this.effectiveTotal(), this.depositPercent());
+  });
 
   readonly currentUser = this.authService.currentUser;
 
@@ -340,7 +358,40 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedServiceId.set(serviceId);
     this.selectedEmployeeId.set('ANY');
     this.selectedStartTime.set('');
+    this.appliedPromo.set(null);
+    this.promoError.set('');
     this.bookingError.set('');
+  }
+
+  applyPromoCode(): void {
+    const srv = this.selectedService();
+    const code = this.promoCodeInput().trim().toUpperCase();
+    this.promoError.set('');
+    if (!srv || !code) return;
+    this.checkingPromo.set(true);
+    this.promoService.validate(code, srv.id).subscribe({
+      next: (res) => {
+        this.checkingPromo.set(false);
+        if (res.valid) {
+          this.appliedPromo.set(res);
+          this.promoError.set('');
+        } else {
+          this.appliedPromo.set(null);
+          this.promoError.set(res.message);
+        }
+      },
+      error: (err) => {
+        this.checkingPromo.set(false);
+        this.appliedPromo.set(null);
+        this.promoError.set(extractApiError(err, 'Could not validate promo code.'));
+      },
+    });
+  }
+
+  removePromoCode(): void {
+    this.appliedPromo.set(null);
+    this.promoCodeInput.set('');
+    this.promoError.set('');
   }
 
   selectEmployee(empId: string | 'ANY'): void {
@@ -419,6 +470,7 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
         date: this.selectedDate(),
         startTime: this.selectedStartTime(),
         notes: raw.notes,
+        promoCode: this.appliedPromo()?.valid ? this.appliedPromo()?.code : undefined,
       })
       .subscribe({
         next: (created) => {

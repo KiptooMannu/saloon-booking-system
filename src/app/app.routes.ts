@@ -25,6 +25,14 @@ export const routes: Routes = [
       ),
     title: 'Book an Appointment | SalonFlow',
   },
+  {
+    path: 'track',
+    loadComponent: () =>
+      import('./pages/public/track-booking/track-booking.component').then(
+        (m) => m.TrackBookingComponent,
+      ),
+    title: 'Track My Booking | SalonFlow',
+  },
   // Authentication Pages
   {
     path: 'signin',
@@ -136,6 +144,14 @@ export const routes: Routes = [
             (m) => m.AdminInboxComponent,
           ),
         title: 'Inbox & Live Chat | SalonFlow',
+      },
+      {
+        path: 'promos',
+        loadComponent: () =>
+          import('./pages/admin/promos/admin-promos.component').then(
+            (m) => m.AdminPromosComponent,
+          ),
+        title: 'Promo Codes | SalonFlow',
       },
       {
         path: 'settings',

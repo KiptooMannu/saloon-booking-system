@@ -73,6 +73,8 @@ export class AppHeaderComponent implements AfterViewInit, OnDestroy {
         this.router.navigate(['/admin/payments']);
       } else if (q.includes('rep') || q.includes('analyt')) {
         this.router.navigate(['/admin/reports']);
+      } else if (q.includes('promo') || q.includes('coupon') || q.includes('discount')) {
+        this.router.navigate(['/admin/promos']);
       } else if (q.includes('rev')) {
         this.router.navigate(['/admin/reviews']);
       } else if (q.includes('notif') || q.includes('audit') || q.includes('log')) {

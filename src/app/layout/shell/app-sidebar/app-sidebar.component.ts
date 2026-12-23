@@ -58,6 +58,7 @@ const MENU_BY_ROLE: Record<UserRole, { main: NavItem[]; others: NavItem[] }> = {
     others: [
       { name: 'Reports & Analytics', icon: ICONS.reports, path: '/admin/reports' },
       { name: 'Inbox & Chat', icon: ICONS.inbox, path: '/admin/inbox' },
+      { name: 'Promo Codes', icon: ICONS.booking, path: '/admin/promos' },
       { name: 'Reviews', icon: ICONS.reviews, path: '/admin/reviews' },
       { name: 'Notifications', icon: ICONS.notifications, path: '/admin/notifications' },
       { name: 'Business Settings', icon: ICONS.settings, path: '/admin/settings' },
