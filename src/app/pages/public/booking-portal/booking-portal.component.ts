@@ -42,6 +42,103 @@ interface LookbookItem {
   caption: string;
 }
 
+interface AftercareItem {
+  id: string;
+  title: string;
+  badge: string;
+  tips: string[];
+}
+
+interface StudioPackage {
+  id: string;
+  title: string;
+  subtitle: string;
+  serviceIds: string[];
+  services: SalonService[];
+  totalPriceKes: number;
+  totalDurationMinutes: number;
+  coverImageUrl: string;
+  primaryServiceId: string;
+}
+
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+const AFTERCARE_GUIDES: AftercareItem[] = [
+  {
+    id: 'ac-tattoo',
+    title: 'Tattoo Healing & Care',
+    badge: 'Tattoo Studio',
+    tips: [
+      'Keep the protective wrap on for the duration advised by your artist (usually 2 to 24 hours).',
+      'Wash gently twice daily with lukewarm water and fragrance-free mild soap; pat dry with a clean paper towel.',
+      'Apply a thin layer of unscented healing balm or lotion. Do not pick or scratch flaking ink.',
+      'Avoid swimming pools, saunas, and direct sun exposure for at least 2 weeks; use SPF once healed.',
+    ],
+  },
+  {
+    id: 'ac-piercing',
+    title: 'Ear & Body Piercing Care',
+    badge: 'Piercing',
+    tips: [
+      'Clean twice daily with sterile saline solution using clean gauze or non-woven pads.',
+      'Avoid twisting, rotating, or sleeping directly on a fresh piercing during healing.',
+      'Keep hair, makeup, and harsh skincare products away from the piercing site.',
+      'Do not change starter jewelry until the piercing is fully healed or checked by your piercer.',
+    ],
+  },
+  {
+    id: 'ac-hair',
+    title: 'Hair Colour, Braids & Locs',
+    badge: 'Hair Care',
+    tips: [
+      'Use sulfate-free shampoo and deep-condition weekly to preserve colour and moisture.',
+      'Sleep with a satin bonnet or pillowcase to minimize friction and keep braids or silk presses sleek.',
+      'Keep your scalp lightly hydrated with natural oil between retwist and braiding visits.',
+    ],
+  },
+  {
+    id: 'ac-nails',
+    title: 'Gel, Acrylic & Manicure Care',
+    badge: 'Nail Studio',
+    tips: [
+      'Apply cuticle oil daily to keep natural nails flexible and prevent lifting.',
+      'Wear gloves when washing dishes or handling cleaning chemicals.',
+      'Book professional soak-off removal instead of peeling gel or acrylic enhancements.',
+    ],
+  },
+];
+
+const PACKAGE_BLUEPRINTS = [
+  {
+    id: 'pkg-grooming',
+    title: 'Barber Grooming Ritual',
+    subtitle: 'Sharp fade, beard sculpt, and hot towel finish.',
+    serviceIds: ['svc-fade', 'svc-beard', 'svc-hot-towel'],
+  },
+  {
+    id: 'pkg-glow',
+    title: 'Event Ready Glow',
+    subtitle: 'Blowout, glow facial, and event makeup in one visit.',
+    serviceIds: ['svc-blowout', 'svc-facial', 'svc-makeup'],
+  },
+  {
+    id: 'pkg-hands-feet',
+    title: 'Luxury Mani-Pedi Reset',
+    subtitle: 'Full gel manicure paired with a restorative spa pedicure.',
+    serviceIds: ['svc-gel-mani', 'svc-pedicure'],
+  },
+  {
+    id: 'pkg-ink',
+    title: 'First-Time Ink Bundle',
+    subtitle: 'Minimalist custom piece paired with a clean ear piercing.',
+    serviceIds: ['svc-tattoo-minimal', 'svc-piercing-ear'],
+  },
+];
+
 const FAVORITES_STORAGE_KEY = 'salonflow-saved-services-v1';
 
 const EMPTY_SETTINGS: BusinessSettings = {
@@ -75,6 +172,102 @@ const LOOKBOOK_ITEMS: LookbookItem[] = [
     categoryLabel: 'Tattoo',
     imageUrl: '/images/services/photos/tattoo.jpg',
     caption: 'Single-needle floral composition with soft whip shading.',
+  },
+  {
+    id: 'lb-tattoo-minimal',
+    title: 'Minimalist Crescent Wrist',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-minimalist.jpg',
+    caption: 'Clean delicate micro-ink work for subtle everyday style.',
+  },
+  {
+    id: 'lb-tattoo-lettering',
+    title: 'Script Calligraphy Forearm',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-lettering.jpg',
+    caption: 'Custom fine-line lettering tailored to natural arm flow.',
+  },
+  {
+    id: 'lb-tattoo-traditional',
+    title: 'Traditional Rose & Swallow',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-traditional.jpg',
+    caption: 'Bold classic outlines paired with saturated color fills.',
+  },
+  {
+    id: 'lb-tattoo-realism',
+    title: 'Black & Grey Lion Realism',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-realism.jpg',
+    caption: 'High-contrast portrait shading built for full sleeves.',
+  },
+  {
+    id: 'lb-tattoo-watercolor',
+    title: 'Watercolor Hummingbird',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-watercolor.jpg',
+    caption: 'Painterly color splashes layered over delicate linework.',
+  },
+  {
+    id: 'lb-tattoo-dotwork',
+    title: 'Sacred Geometry Dotwork',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-dotwork.jpg',
+    caption: 'Precision stippled symmetry and breathable negative space.',
+  },
+  {
+    id: 'lb-tattoo-touchup',
+    title: 'Healed Ink Refresh',
+    category: 'tattoo',
+    categoryLabel: 'Tattoo',
+    imageUrl: '/images/services/photos/tattoo-touchup.jpg',
+    caption: 'Sharpen outlines and revive contrast on existing pieces.',
+  },
+  {
+    id: 'lb-hair-braids',
+    title: 'Knotless Box Braids',
+    category: 'hair',
+    categoryLabel: 'Hair & Barber',
+    imageUrl: '/images/services/photos/hair-braids.jpg',
+    caption: 'Lightweight protective braids finished with neat parting.',
+  },
+  {
+    id: 'lb-hair-locs',
+    title: 'Loc Retwist & Styling',
+    category: 'hair',
+    categoryLabel: 'Hair & Barber',
+    imageUrl: '/images/services/photos/hair-locs.jpg',
+    caption: 'Clean scalp care, crisp retwist parts, and natural shine.',
+  },
+  {
+    id: 'lb-hair-silk',
+    title: 'Sleek Silk Press',
+    category: 'hair',
+    categoryLabel: 'Hair & Barber',
+    imageUrl: '/images/services/photos/hair-silk-press.jpg',
+    caption: 'Heat-protected smoothing for luminous movement and body.',
+  },
+  {
+    id: 'lb-piercing-ear',
+    title: 'Curated Gold Ear Stack',
+    category: 'beauty',
+    categoryLabel: 'Piercing',
+    imageUrl: '/images/services/photos/piercing-ear.jpg',
+    caption: 'Balanced lobe placement with hypoallergenic 14k gold studs.',
+  },
+  {
+    id: 'lb-piercing-helix',
+    title: 'Helix Cartilage Piercing',
+    category: 'beauty',
+    categoryLabel: 'Piercing',
+    imageUrl: '/images/services/photos/piercing-cartilage.jpg',
+    caption: 'Delicate upper-ear styling with full aftercare guidance.',
   },
   {
     id: 'lb-tattoo-back',
@@ -242,6 +435,94 @@ export class BookingPortalComponent implements OnInit {
   readonly quickViewService = signal<SalonService | null>(null);
   readonly galleryFilter = signal<GalleryFilter>('ALL');
   readonly lightboxItem = signal<LookbookItem | null>(null);
+  readonly aftercareGuides = AFTERCARE_GUIDES;
+  readonly openAftercareId = signal<string>('ac-tattoo');
+  readonly openFaqId = signal<string>('faq-booking');
+  readonly plannerSelectedIds = signal<string[]>([]);
+
+  readonly studioPackages = computed<StudioPackage[]>(() => {
+    const services = this.activeServices();
+    if (services.length === 0) return [];
+    const byId = new Map(services.map((s) => [s.id, s]));
+    return PACKAGE_BLUEPRINTS.map((bp) => {
+      const matched = bp.serviceIds
+        .map((id) => byId.get(id))
+        .filter((s): s is SalonService => Boolean(s));
+      if (matched.length === 0) return null;
+      return {
+        id: bp.id,
+        title: bp.title,
+        subtitle: bp.subtitle,
+        serviceIds: matched.map((s) => s.id),
+        services: matched,
+        totalPriceKes: matched.reduce((sum, s) => sum + s.priceKes, 0),
+        totalDurationMinutes: matched.reduce((sum, s) => sum + s.durationMinutes, 0),
+        coverImageUrl: matched[0].imageUrl ?? '/images/services/photos/hair-salon.jpg',
+        primaryServiceId: matched[0].id,
+      };
+    }).filter((p): p is StudioPackage => Boolean(p));
+  });
+
+  readonly plannerServices = computed(() => {
+    const ids = new Set(this.plannerSelectedIds());
+    return this.activeServices().filter((s) => ids.has(s.id));
+  });
+
+  readonly plannerTotals = computed(() => {
+    const list = this.plannerServices();
+    return {
+      count: list.length,
+      priceKes: list.reduce((sum, s) => sum + s.priceKes, 0),
+      durationMinutes: list.reduce((sum, s) => sum + s.durationMinutes, 0),
+    };
+  });
+
+  readonly faqItems = computed<FaqItem[]>(() => {
+    const s = this.settings();
+    const methods = [
+      s.acceptCash ? 'Cash' : null,
+      s.acceptManualMpesa ? 'M-Pesa' : null,
+      s.acceptCard ? 'Card' : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    return [
+      {
+        id: 'faq-booking',
+        question: 'How far in advance can I book an appointment?',
+        answer: `Online slots open up to ${s.advanceBookingDaysLimit} days ahead. ${
+          s.bookingMode === 'MANUAL_APPROVAL'
+            ? 'New requests start as Pending and are confirmed by our studio team.'
+            : 'Valid open slots are confirmed instantly.'
+        }`,
+      },
+      {
+        id: 'faq-cancel',
+        question: 'What is the cancellation or reschedule policy?',
+        answer: `Please cancel or reschedule at least ${s.cancellationCutoffHours} hours before your appointment time so another client can use the slot.`,
+      },
+      {
+        id: 'faq-payments',
+        question: 'Which payment methods do you accept?',
+        answer: methods
+          ? `We currently accept ${methods}${
+              s.mpesaPaybillOrTill ? ` (M-Pesa Till/Paybill: ${s.mpesaPaybillOrTill})` : ''
+            }.`
+          : 'Payment options are confirmed at the studio desk.',
+      },
+      {
+        id: 'faq-buffer',
+        question: 'How do you prevent double bookings and delays?',
+        answer: `Every appointment reserves a ${s.bufferMinutes}-minute transition buffer and checks live specialist shifts, breaks, and approved leave blocks.`,
+      },
+    ];
+  });
+
+  readonly whatsappUrl = computed(() => {
+    const digits = (this.settings().phone ?? '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    return `https://wa.me/${digits}?text=${encodeURIComponent('Hi! I would like to ask about booking at ' + this.settings().businessName)}`;
+  });
 
   readonly realtimeEnabled = this.realtimeEvents.isEnabled;
   readonly realtimeEventsRows = signal<RealtimeEvent[]>([]);
@@ -496,6 +777,30 @@ export class BookingPortalComponent implements OnInit {
 
   closeLightbox(): void {
     this.lightboxItem.set(null);
+  }
+
+  toggleAftercare(id: string): void {
+    this.openAftercareId.update((curr) => (curr === id ? '' : id));
+  }
+
+  toggleFaq(id: string): void {
+    this.openFaqId.update((curr) => (curr === id ? '' : id));
+  }
+
+  togglePlannerService(serviceId: string): void {
+    this.plannerSelectedIds.update((curr) =>
+      curr.includes(serviceId)
+        ? curr.filter((id) => id !== serviceId)
+        : [...curr, serviceId],
+    );
+  }
+
+  isInPlanner(serviceId: string): boolean {
+    return this.plannerSelectedIds().includes(serviceId);
+  }
+
+  clearPlanner(): void {
+    this.plannerSelectedIds.set([]);
   }
 
   addRealtimeEvent(): void {

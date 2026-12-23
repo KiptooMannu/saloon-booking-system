@@ -59,10 +59,10 @@ public class DemoDataSeeder implements ApplicationRunner {
         upsertService("svc-cut", "Signature Haircut", "Consultation, wash and precision cut.", "cat-hair", "1800", 45, "/images/services/photos/haircut.jpg");
         upsertService("svc-colour", "Hair Colour & Finish", "Full colour service with wash and finish.", "cat-hair", "4500", 90, "/images/services/photos/hair-salon.jpg");
         upsertService("svc-blowout", "Professional Blowout", "Wash, blow-dry and polished styling.", "cat-hair", "2400", 60, "/images/services/photos/pexels-3992874.jpg");
-        upsertService("svc-silk-press", "Silk Press", "Smooth press and finish for natural or relaxed hair.", "cat-hair", "3200", 75, "/images/services/photos/hair-salon.jpg");
-        upsertService("svc-braids", "Protective Braids", "Cornrows or box braids tailored to your style.", "cat-hair", "5500", 180, "/images/services/photos/pexels-3992874.jpg");
-        upsertService("svc-locs", "Loc Styling & Retwist", "Loc maintenance, retwist and styling.", "cat-hair", "3800", 120, "/images/services/photos/pexels-3993449.jpg");
-        upsertService("svc-weave", "Weave & Wig Install", "Preparation, install and finishing.", "cat-hair", "6500", 150, "/images/services/photos/haircut.jpg");
+        upsertService("svc-silk-press", "Silk Press", "Smooth press and finish for natural or relaxed hair.", "cat-hair", "3200", 75, "/images/services/photos/hair-silk-press.jpg");
+        upsertService("svc-braids", "Protective Braids", "Cornrows or box braids tailored to your style.", "cat-hair", "5500", 180, "/images/services/photos/hair-braids.jpg");
+        upsertService("svc-locs", "Loc Styling & Retwist", "Loc maintenance, retwist and styling.", "cat-hair", "3800", 120, "/images/services/photos/hair-locs.jpg");
+        upsertService("svc-weave", "Weave & Wig Install", "Preparation, install and finishing.", "cat-hair", "6500", 150, "/images/services/photos/hair-salon.jpg");
         upsertService("svc-deep-condition", "Deep Conditioning Treatment", "Moisture and repair treatment with scalp massage.", "cat-hair", "2500", 60, "/images/services/photos/pexels-3993449.jpg");
 
         upsertService("svc-manicure", "Luxury Manicure", "Nail shaping, cuticle care and polish.", "cat-nails", "2200", 60, "/images/services/photos/pexels-3997386.jpg");
@@ -86,21 +86,21 @@ public class DemoDataSeeder implements ApplicationRunner {
         upsertService("svc-hot-towel", "Hot Towel Shave", "Traditional shave with hot towels.", "cat-barber", "2200", 45, "/images/services/photos/spa.jpg");
 
         upsertService("svc-tattoo-fine-line", "Fine-Line Tattoo", "Delicate single-line or fine-detail custom tattoo.", "cat-tattoo", "6000", 90, "/images/services/photos/tattoo.jpg");
-        upsertService("svc-tattoo-minimal", "Minimalist Tattoo", "Small clean symbol or minimalist custom design.", "cat-tattoo", "4500", 60, "/images/services/photos/pexels-4123823.jpg");
-        upsertService("svc-tattoo-lettering", "Lettering Tattoo", "Custom script, word and calligraphy tattoo.", "cat-tattoo", "5500", 75, "/images/services/photos/pexels-4123895.jpg");
+        upsertService("svc-tattoo-minimal", "Minimalist Tattoo", "Small clean symbol or minimalist custom design.", "cat-tattoo", "4500", 60, "/images/services/photos/tattoo-minimalist.jpg");
+        upsertService("svc-tattoo-lettering", "Lettering Tattoo", "Custom script, word and calligraphy tattoo.", "cat-tattoo", "5500", 75, "/images/services/photos/tattoo-lettering.jpg");
         upsertService("svc-tattoo-blackwork", "Blackwork Tattoo", "Bold linework, geometric and solid-black work.", "cat-tattoo", "9000", 120, "/images/services/photos/tattoo-4.jpg");
-        upsertService("svc-tattoo-traditional", "Traditional Tattoo", "Bold traditional Americana or tribal-inspired design.", "cat-tattoo", "8500", 120, "/images/services/photos/tattoo-1.jpg");
-        upsertService("svc-tattoo-realism", "Realism Tattoo", "Portrait, wildlife or detailed realism work.", "cat-tattoo", "18000", 240, "/images/services/photos/tattoo-1.jpg");
-        upsertService("svc-tattoo-watercolor", "Watercolor Tattoo", "Soft color, brushstroke and splash-style tattoo.", "cat-tattoo", "12000", 180, "/images/services/photos/tattoo.jpg");
+        upsertService("svc-tattoo-traditional", "Traditional Tattoo", "Bold traditional Americana or tribal-inspired design.", "cat-tattoo", "8500", 120, "/images/services/photos/tattoo-traditional.jpg");
+        upsertService("svc-tattoo-realism", "Realism Tattoo", "Portrait, wildlife or detailed realism work.", "cat-tattoo", "18000", 240, "/images/services/photos/tattoo-realism.jpg");
+        upsertService("svc-tattoo-watercolor", "Watercolor Tattoo", "Soft color, brushstroke and splash-style tattoo.", "cat-tattoo", "12000", 180, "/images/services/photos/tattoo-watercolor.jpg");
         upsertService("svc-tattoo-ornamental", "Ornamental Tattoo", "Mandala, lace and decorative pattern work.", "cat-tattoo", "10000", 150, "/images/services/photos/pexels-4123895.jpg");
-        upsertService("svc-tattoo-dotwork", "Dotwork Tattoo", "Pointillism and stippled texture artwork.", "cat-tattoo", "9500", 150, "/images/services/photos/tattoo-4.jpg");
+        upsertService("svc-tattoo-dotwork", "Dotwork Tattoo", "Pointillism and stippled texture artwork.", "cat-tattoo", "9500", 150, "/images/services/photos/tattoo-dotwork.jpg");
         upsertService("svc-tattoo-japanese", "Japanese Tattoo", "Irezumi-inspired motifs and compositions.", "cat-tattoo", "22000", 300, "/images/services/photos/tattoo-1.jpg");
         upsertService("svc-tattoo-coverup", "Tattoo Cover-Up Consultation", "Assessment and custom cover-up design.", "cat-tattoo", "1500", 45, "/images/services/photos/pexels-4123823.jpg");
-        upsertService("svc-tattoo-touchup", "Existing Tattoo Touch-Up", "Refresh, recolor and sharpen an existing tattoo.", "cat-tattoo", "5000", 90, "/images/services/photos/tattoo-4.jpg");
+        upsertService("svc-tattoo-touchup", "Existing Tattoo Touch-Up", "Refresh, recolor and sharpen an existing tattoo.", "cat-tattoo", "5000", 90, "/images/services/photos/tattoo-touchup.jpg");
 
-        upsertService("svc-piercing-ear", "Ear Piercing", "Professional standard ear piercing.", "cat-piercing", "2000", 30, "/images/services/photos/pexels-4123823.jpg");
-        upsertService("svc-piercing-cartilage", "Cartilage Piercing", "Helix or cartilage piercing with aftercare guidance.", "cat-piercing", "3000", 45, "/images/services/photos/pexels-4123823.jpg");
-        upsertService("svc-piercing-facial", "Facial Piercing", "Nose, eyebrow or lip piercing consultation.", "cat-piercing", "3500", 45, "/images/services/photos/pexels-4123823.jpg");
+        upsertService("svc-piercing-ear", "Ear Piercing", "Professional standard ear piercing.", "cat-piercing", "2000", 30, "/images/services/photos/piercing-ear.jpg");
+        upsertService("svc-piercing-cartilage", "Cartilage Piercing", "Helix or cartilage piercing with aftercare guidance.", "cat-piercing", "3000", 45, "/images/services/photos/piercing-cartilage.jpg");
+        upsertService("svc-piercing-facial", "Facial Piercing", "Nose, eyebrow or lip piercing consultation.", "cat-piercing", "3500", 45, "/images/services/photos/beauty.jpg");
 
         upsertEmployee("emp-grace", "usr-demo-employee-1", "Grace Wanjiku",
             "grace@salonflow.app", "+254700000010", "Hair Stylist",
