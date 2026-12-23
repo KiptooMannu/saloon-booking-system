@@ -7,11 +7,17 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { DropdownService } from '../../../core/services/dropdown.service';
+import {
+  getAvatarTone,
+  getInitials,
+  resolveAssetUrl,
+} from '../../../core/utils/asset-url.utils';
 import { ButtonComponent } from '../../../shared/components/ui/button/button.component';
 import { DropdownComponent } from '../../../shared/components/ui/dropdown/dropdown.component';
 
@@ -27,6 +33,14 @@ export class UserDropdownComponent implements OnInit, OnDestroy {
 
   readonly dropdownId = 'user-dropdown';
   readonly user = this.authService.currentUser;
+  readonly avatarFailed = signal<boolean>(false);
+  readonly getInitials = getInitials;
+  readonly getAvatarTone = getAvatarTone;
+  readonly avatarSrc = computed(() => {
+    const raw = (this.user()?.avatarUrl ?? '').trim();
+    if (!raw || this.avatarFailed()) return '';
+    return resolveAssetUrl(raw, '');
+  });
   readonly roleLabel = computed(() => {
     const role = this.user()?.role;
     if (role === 'ADMIN') return 'Administrator';

@@ -7,11 +7,21 @@
     class="dropdown-toggle flex items-center gap-2.5 text-gray-700 dark:text-gray-300"
   >
     <span class="size-10 overflow-hidden rounded-full border border-gray-200 dark:border-gray-700">
-      <img
-        [src]="user()?.avatarUrl || 'images/logo/salonflow-icon.svg'"
-        [alt]="user()?.fullName || 'User'"
-        class="size-full object-cover"
-      />
+      @if (avatarSrc()) {
+        <img
+          [src]="avatarSrc()"
+          [alt]="user()?.fullName || 'User'"
+          (error)="avatarFailed.set(true)"
+          class="size-full object-cover"
+        />
+      } @else {
+        <span
+          class="flex size-full items-center justify-center text-xs font-bold"
+          [ngClass]="getAvatarTone(user()?.fullName || 'User')"
+        >
+          {{ getInitials(user()?.fullName || 'User') }}
+        </span>
+      }
     </span>
     <span class="hidden text-start sm:block">
       <span class="block text-sm font-medium text-gray-800 dark:text-white/90">
