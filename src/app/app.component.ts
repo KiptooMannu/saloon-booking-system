@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { PublicPortalService } from './core/services/public-portal.service';
 import { ThemeService } from './core/services/theme.service';
 
 @Component({
@@ -10,6 +11,7 @@ import { ThemeService } from './core/services/theme.service';
 })
 export class AppComponent implements OnInit {
   private readonly themeService = inject(ThemeService);
+  private readonly portalService = inject(PublicPortalService);
   title = 'SalonFlow - Salon & Appointment Management Platform';
 
   ngOnInit(): void {
@@ -20,5 +22,7 @@ export class AppComponent implements OnInit {
     }
     // Touch ThemeService so initial theme is applied at startup
     void this.themeService.isDarkMode();
+    // Kick off portal request early so cold-starting backends wake in parallel with route loading
+    this.portalService.prefetch();
   }
 }

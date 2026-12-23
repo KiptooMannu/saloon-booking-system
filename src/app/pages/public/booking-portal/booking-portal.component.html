@@ -250,13 +250,14 @@
       </div>
     } @else {
       <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        @for (service of pagedServices(); track service.id) {
+        @for (service of pagedServices(); track service.id; let idx = $index) {
           <article class="group flex flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60 dark:border-gray-800 dark:bg-gray-900 dark:hover:shadow-none">
             <div class="relative h-52 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
               <img
                 [src]="resolveAssetUrl(service.imageUrl)"
                 [alt]="service.name"
-                loading="lazy"
+                [attr.loading]="idx < 6 ? 'eager' : 'lazy'"
+                [attr.fetchpriority]="idx < 3 ? 'high' : 'auto'"
                 decoding="async"
                 (error)="onImageError($event)"
                 (click)="openQuickView(service)"

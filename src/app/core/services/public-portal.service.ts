@@ -30,8 +30,8 @@ export interface PublicPortalPayload {
 }
 
 const PORTAL_CACHE_KEY = 'salonflow-public-portal-v2';
-const PORTAL_CACHE_TTL_MS = 10 * 60 * 1000;
-const REQUEST_TIMEOUT_MS = 15000;
+const PORTAL_CACHE_TTL_MS = 30 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 45000;
 
 @Injectable({
   providedIn: 'root',
@@ -42,14 +42,14 @@ export class PublicPortalService {
   private inflight$?: Observable<PublicPortalPayload>;
 
   getCachedPortal(): PublicPortalPayload | null {
-    if (this.memoryCache && Date.now() - this.memoryCache.savedAt <= PORTAL_CACHE_TTL_MS) {
+    if (this.memoryCache) {
       return this.memoryCache.payload;
     }
     try {
       const raw = localStorage.getItem(PORTAL_CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as { savedAt: number; payload: PublicPortalPayload };
-      if (!parsed?.payload || Date.now() - parsed.savedAt > PORTAL_CACHE_TTL_MS) {
+      if (!parsed?.payload) {
         return null;
       }
       this.memoryCache = parsed;
@@ -57,6 +57,11 @@ export class PublicPortalService {
     } catch {
       return null;
     }
+  }
+
+  isCacheFresh(): boolean {
+    if (!this.memoryCache) return false;
+    return Date.now() - this.memoryCache.savedAt <= PORTAL_CACHE_TTL_MS;
   }
 
   getPortal(forceRefresh = false): Observable<PublicPortalPayload> {
@@ -68,7 +73,7 @@ export class PublicPortalService {
       .get<PublicPortalPayload>(`${environment.apiBaseUrl}/public/portal`)
       .pipe(
         timeout(REQUEST_TIMEOUT_MS),
-        retry({ count: 1, delay: 800 }),
+        retry({ count: 2, delay: 1200 }),
         tap((payload) => this.saveCache(payload)),
         catchError((error) => {
           this.inflight$ = undefined;
