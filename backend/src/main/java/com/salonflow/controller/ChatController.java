@@ -28,6 +28,17 @@ public class ChatController {
         return chatService.getAllConversationsForAdmin();
     }
 
+    @GetMapping("/portal-conversations")
+    public List<ChatConversationDto> getPortalConversations() {
+        return chatService.getPortalConversations();
+    }
+
+    @PostMapping("/employee-chat")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ChatConversationDto openEmployeeChat(@Valid @RequestBody OpenEmployeeChatRequest req) {
+        return chatService.openEmployeeChat(req);
+    }
+
     @GetMapping("/my-conversations")
     public List<ChatConversationDto> getMyConversations(@RequestParam String visitorToken) {
         return chatService.getVisitorConversations(visitorToken);

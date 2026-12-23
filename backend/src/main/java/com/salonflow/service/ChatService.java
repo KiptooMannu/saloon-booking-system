@@ -21,6 +21,8 @@ public class ChatService {
     private final ChatConversationRepository conversationRepository;
     private final ChatMessageRepository messageRepository;
     private final AppointmentRepository appointmentRepository;
+    private final EmployeeRepository employeeRepository;
+    private final CustomerRepository customerRepository;
     private final BusinessSettingsRepository settingsRepository;
     private final AuditLogRepository auditLogRepository;
     private final SecurityContextHelper securityContextHelper;
@@ -31,6 +33,8 @@ public class ChatService {
         ChatConversationRepository conversationRepository,
         ChatMessageRepository messageRepository,
         AppointmentRepository appointmentRepository,
+        EmployeeRepository employeeRepository,
+        CustomerRepository customerRepository,
         BusinessSettingsRepository settingsRepository,
         AuditLogRepository auditLogRepository,
         SecurityContextHelper securityContextHelper,
@@ -40,6 +44,8 @@ public class ChatService {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.appointmentRepository = appointmentRepository;
+        this.employeeRepository = employeeRepository;
+        this.customerRepository = customerRepository;
         this.settingsRepository = settingsRepository;
         this.auditLogRepository = auditLogRepository;
         this.securityContextHelper = securityContextHelper;
@@ -57,6 +63,91 @@ public class ChatService {
         return conversationRepository.findAllByOrderByLastMessageAtDesc().stream()
             .map(this::toConversationDto)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChatConversationDto> getPortalConversations() {
+        CurrentUserPrincipal actor = securityContextHelper.requireCurrentUser();
+        if (actor.role() == UserRole.ADMIN) {
+            return getAllConversationsForAdmin();
+        }
+        List<ChatConversationEntity> all = conversationRepository.findAllByOrderByLastMessageAtDesc();
+        if (actor.role() == UserRole.CUSTOMER) {
+            String myEmail = actor.email() != null ? actor.email().toLowerCase() : "";
+            CustomerEntity cust = customerRepository.findByUserId(actor.userId()).orElse(null);
+            List<String> myAptIds = cust != null
+                ? appointmentRepository.findByCustomerIdOrderByAppointmentDateDescStartTimeDesc(cust.getId())
+                    .stream().map(AppointmentEntity::getId).toList()
+                : List.of();
+            return all.stream()
+                .filter(c ->
+                    (c.getAppointmentId() != null && myAptIds.contains(c.getAppointmentId()))
+                    || (!myEmail.isEmpty() && myEmail.equalsIgnoreCase(c.getVisitorEmail() != null ? c.getVisitorEmail() : ""))
+                )
+                .map(this::toConversationDto)
+                .toList();
+        }
+        if (actor.role() == UserRole.EMPLOYEE) {
+            String myEmail = actor.email() != null ? actor.email().toLowerCase() : "";
+            EmployeeEntity emp = employeeRepository.findByUserId(actor.userId()).orElse(null);
+            List<String> assignedAptIds = emp != null
+                ? appointmentRepository.findByEmployeeIdOrderByAppointmentDateDescStartTimeDesc(emp.getId())
+                    .stream().map(AppointmentEntity::getId).toList()
+                : List.of();
+            return all.stream()
+                .filter(c ->
+                    ("EMPLOYEE".equalsIgnoreCase(c.getType()) && !myEmail.isEmpty()
+                        && myEmail.equalsIgnoreCase(c.getVisitorEmail() != null ? c.getVisitorEmail() : ""))
+                    || (c.getAppointmentId() != null && assignedAptIds.contains(c.getAppointmentId()))
+                )
+                .map(this::toConversationDto)
+                .toList();
+        }
+        return List.of();
+    }
+
+    @Transactional
+    public ChatConversationDto openEmployeeChat(OpenEmployeeChatRequest req) {
+        CurrentUserPrincipal actor = securityContextHelper.requireCurrentUser();
+        EmployeeEntity emp = employeeRepository.findById(req.employeeId().trim())
+            .orElseThrow(() -> ApiException.notFound("Employee not found."));
+        String empEmail = emp.getEmail() != null ? emp.getEmail().toLowerCase() : "";
+
+        ChatConversationEntity conv = conversationRepository.findAllByOrderByLastMessageAtDesc().stream()
+            .filter(c -> "EMPLOYEE".equalsIgnoreCase(c.getType())
+                && !empEmail.isEmpty()
+                && empEmail.equalsIgnoreCase(c.getVisitorEmail() != null ? c.getVisitorEmail() : ""))
+            .findFirst()
+            .orElse(null);
+
+        Instant now = Instant.now();
+        if (conv == null) {
+            conv = new ChatConversationEntity();
+            conv.setId("conv-" + UUID.randomUUID());
+            conv.setType("EMPLOYEE");
+            conv.setVisitorName(emp.getFullName());
+            conv.setVisitorEmail(empEmail);
+            conv.setVisitorPhone(emp.getPhone());
+            conv.setVisitorToken("emp-" + emp.getId());
+            conv.setStatus("OPEN");
+            conv.setUnreadAdminCount(0);
+            conv.setLastMessagePreview("Direct chat with " + emp.getFullName());
+            conv.setLastMessageAt(now);
+            conv.setCreatedAt(now);
+            conversationRepository.save(conv);
+        }
+
+        if (req.initialMessage() != null && !req.initialMessage().isBlank()) {
+            String body = req.initialMessage().trim();
+            ChatMessageEntity msg = saveMessage(conv.getId(), "ADMIN", actor.fullName(), body, now);
+            conv.setLastMessagePreview(preview(body));
+            conv.setLastMessageAt(now);
+            conversationRepository.save(conv);
+            ChatConversationDto convDto = toConversationDto(conv);
+            webSocketHandler.broadcastNewMessage(conv.getId(), toMessageDto(msg), convDto);
+            return convDto;
+        }
+        return toConversationDto(conv);
     }
 
     @Transactional(readOnly = true)
@@ -185,6 +276,7 @@ public class ChatService {
             .orElseThrow(() -> ApiException.notFound("Conversation not found."));
         CurrentUserPrincipal actor = securityContextHelper.getOptionalCurrentUser();
         boolean isAdmin = actor != null && actor.role() == UserRole.ADMIN;
+        boolean isEmployee = actor != null && actor.role() == UserRole.EMPLOYEE;
 
         if (!isAdmin) {
             authorizeAccess(conv, req.visitorToken());
@@ -192,10 +284,11 @@ public class ChatService {
 
         Instant now = Instant.now();
         String body = req.body().trim();
-        String senderRole = isAdmin ? "ADMIN" : "CUSTOMER";
-        String senderName = isAdmin
+        String senderRole = isAdmin ? "ADMIN" : (isEmployee ? "EMPLOYEE" : "CUSTOMER");
+        String senderName = isAdmin || isEmployee
             ? actor.fullName()
-            : (req.senderName() != null && !req.senderName().isBlank() ? req.senderName().trim() : conv.getVisitorName());
+            : (actor != null ? actor.fullName()
+                : (req.senderName() != null && !req.senderName().isBlank() ? req.senderName().trim() : conv.getVisitorName()));
 
         ChatMessageEntity msg = saveMessage(conv.getId(), senderRole, senderName, body, now);
         conv.setLastMessagePreview(preview(body));
@@ -268,8 +361,30 @@ public class ChatService {
 
     private void authorizeAccess(ChatConversationEntity conv, String visitorToken) {
         CurrentUserPrincipal actor = securityContextHelper.getOptionalCurrentUser();
-        if (actor != null && actor.role() == UserRole.ADMIN) {
-            return;
+        if (actor != null) {
+            if (actor.role() == UserRole.ADMIN) {
+                return;
+            }
+            String myEmail = actor.email() != null ? actor.email().toLowerCase() : "";
+            String convEmail = conv.getVisitorEmail() != null ? conv.getVisitorEmail().toLowerCase() : "";
+            if (!myEmail.isEmpty() && myEmail.equals(convEmail)) {
+                return;
+            }
+            if (conv.getAppointmentId() != null) {
+                AppointmentEntity apt = appointmentRepository.findById(conv.getAppointmentId()).orElse(null);
+                if (apt != null) {
+                    if (actor.role() == UserRole.CUSTOMER
+                        && apt.getCustomer().getUser() != null
+                        && actor.userId().equals(apt.getCustomer().getUser().getId())) {
+                        return;
+                    }
+                    if (actor.role() == UserRole.EMPLOYEE
+                        && apt.getEmployee().getUser() != null
+                        && actor.userId().equals(apt.getEmployee().getUser().getId())) {
+                        return;
+                    }
+                }
+            }
         }
         if (visitorToken == null || visitorToken.isBlank() || !conv.getVisitorToken().equals(visitorToken.trim())) {
             throw ApiException.forbidden("Not authorized to access this conversation.");

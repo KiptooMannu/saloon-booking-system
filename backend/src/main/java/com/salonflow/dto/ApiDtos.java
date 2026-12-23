@@ -375,6 +375,11 @@ public final class ApiDtos {
 
     public record ChatPresenceDto(boolean adminOnline, int onlineAdminCount) {}
 
+    public record OpenEmployeeChatRequest(
+        @NotBlank String employeeId,
+        String initialMessage
+    ) {}
+
     public record PromoCodeDto(
         String id,
         String code,
