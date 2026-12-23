@@ -66,6 +66,12 @@ public class BusinessSettingsEntity {
     @Column(name = "mpesa_paybill_or_till", nullable = false, length = 160)
     private String mpesaPaybillOrTill = "";
 
+    @Column(name = "deposit_percent", nullable = false)
+    private int depositPercent = 50;
+
+    @Column(name = "payment_instructions", nullable = false, columnDefinition = "TEXT")
+    private String paymentInstructions = "";
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "business_working_days", joinColumns = @JoinColumn(name = "settings_id"))
     @Column(name = "day_of_week")
@@ -112,6 +118,10 @@ public class BusinessSettingsEntity {
     public void setAcceptCard(boolean acceptCard) { this.acceptCard = acceptCard; }
     public String getMpesaPaybillOrTill() { return mpesaPaybillOrTill; }
     public void setMpesaPaybillOrTill(String mpesaPaybillOrTill) { this.mpesaPaybillOrTill = mpesaPaybillOrTill; }
+    public int getDepositPercent() { return depositPercent; }
+    public void setDepositPercent(int depositPercent) { this.depositPercent = depositPercent; }
+    public String getPaymentInstructions() { return paymentInstructions; }
+    public void setPaymentInstructions(String paymentInstructions) { this.paymentInstructions = paymentInstructions; }
     public Set<Integer> getWorkingDays() { return workingDays; }
     public void setWorkingDays(Set<Integer> workingDays) { this.workingDays = workingDays; }
     public Set<LocalDate> getPublicHolidays() { return publicHolidays; }

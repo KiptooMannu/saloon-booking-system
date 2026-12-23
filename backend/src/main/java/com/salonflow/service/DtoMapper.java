@@ -131,6 +131,9 @@ public final class DtoMapper {
             a.getNotes(),
             a.getCancellationReason(),
             a.getPriceSnapshotKes(),
+            a.getDepositAmountKes(),
+            a.isDepositPaid(),
+            a.getDepositPaidAt() != null ? a.getDepositPaidAt().toString() : null,
             a.getCreatedAt().toString(),
             a.getUpdatedAt().toString()
         );
@@ -216,7 +219,9 @@ public final class DtoMapper {
             s.isAcceptCash(),
             s.isAcceptManualMpesa(),
             s.isAcceptCard(),
-            s.getMpesaPaybillOrTill()
+            s.getMpesaPaybillOrTill(),
+            s.getDepositPercent(),
+            s.getPaymentInstructions()
         );
     }
 }

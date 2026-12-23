@@ -42,6 +42,10 @@ public class SettingsService {
         return DtoMapper.toSettingsDto(entity);
     }
 
+    private static final Set<String> SUPPORTED_CURRENCIES = Set.of(
+        "KES", "USD", "EUR", "GBP", "CAD", "TZS", "UGX", "NGN", "ZAR"
+    );
+
     @Transactional
     public BusinessSettingsDto saveSettings(BusinessSettingsDto req) {
         CurrentUserPrincipal actor = securityContextHelper.requireCurrentUser();
@@ -62,7 +66,11 @@ public class SettingsService {
         entity.setLocation(req.location().trim());
         entity.setPhone(req.phone().trim());
         entity.setEmail(req.email().trim().toLowerCase());
-        entity.setCurrency("KES");
+        String nextCurrency = req.currency() != null ? req.currency().trim().toUpperCase() : "KES";
+        if (!SUPPORTED_CURRENCIES.contains(nextCurrency)) {
+            throw ApiException.badRequest("Unsupported currency code: " + nextCurrency);
+        }
+        entity.setCurrency(nextCurrency);
         entity.setOpeningTime(open);
         entity.setClosingTime(close);
         entity.setBufferMinutes(req.bufferMinutes());
@@ -73,6 +81,12 @@ public class SettingsService {
         entity.setAcceptManualMpesa(req.acceptManualMpesa());
         entity.setAcceptCard(req.acceptCard());
         entity.setMpesaPaybillOrTill(req.mpesaPaybillOrTill() != null ? req.mpesaPaybillOrTill().trim() : "");
+        if (req.depositPercent() != null) {
+            entity.setDepositPercent(Math.max(0, Math.min(100, req.depositPercent())));
+        }
+        if (req.paymentInstructions() != null) {
+            entity.setPaymentInstructions(req.paymentInstructions().trim());
+        }
 
         Set<Integer> workingDays = req.workingDays() != null
             ? new HashSet<>(req.workingDays())

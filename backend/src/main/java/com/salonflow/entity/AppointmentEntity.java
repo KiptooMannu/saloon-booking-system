@@ -54,6 +54,15 @@ public class AppointmentEntity {
     @Column(name = "price_snapshot_kes", nullable = false, precision = 12, scale = 2)
     private BigDecimal priceSnapshotKes;
 
+    @Column(name = "deposit_amount_kes", nullable = false, precision = 12, scale = 2)
+    private BigDecimal depositAmountKes = BigDecimal.ZERO;
+
+    @Column(name = "deposit_paid", nullable = false)
+    private boolean depositPaid = false;
+
+    @Column(name = "deposit_paid_at")
+    private Instant depositPaidAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -86,6 +95,12 @@ public class AppointmentEntity {
     public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
     public BigDecimal getPriceSnapshotKes() { return priceSnapshotKes; }
     public void setPriceSnapshotKes(BigDecimal priceSnapshotKes) { this.priceSnapshotKes = priceSnapshotKes; }
+    public BigDecimal getDepositAmountKes() { return depositAmountKes; }
+    public void setDepositAmountKes(BigDecimal depositAmountKes) { this.depositAmountKes = depositAmountKes; }
+    public boolean isDepositPaid() { return depositPaid; }
+    public void setDepositPaid(boolean depositPaid) { this.depositPaid = depositPaid; }
+    public Instant getDepositPaidAt() { return depositPaidAt; }
+    public void setDepositPaidAt(Instant depositPaidAt) { this.depositPaidAt = depositPaidAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

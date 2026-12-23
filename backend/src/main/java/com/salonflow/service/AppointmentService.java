@@ -6,6 +6,8 @@ import com.salonflow.exception.ApiException;
 import com.salonflow.repository.*;
 import com.salonflow.security.CurrentUserPrincipal;
 import com.salonflow.security.SecurityContextHelper;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ public class AppointmentService {
     private final AvailabilityDomainService availabilityService;
     private final EmailDispatchService emailDispatchService;
     private final SecurityContextHelper securityContextHelper;
+    private final ChatService chatService;
 
     public AppointmentService(
         AppointmentRepository appointmentRepository,
@@ -45,7 +48,8 @@ public class AppointmentService {
         AuditLogRepository auditLogRepository,
         AvailabilityDomainService availabilityService,
         EmailDispatchService emailDispatchService,
-        SecurityContextHelper securityContextHelper
+        SecurityContextHelper securityContextHelper,
+        ChatService chatService
     ) {
         this.appointmentRepository = appointmentRepository;
         this.customerRepository = customerRepository;
@@ -57,6 +61,7 @@ public class AppointmentService {
         this.availabilityService = availabilityService;
         this.emailDispatchService = emailDispatchService;
         this.securityContextHelper = securityContextHelper;
+        this.chatService = chatService;
     }
 
     @Transactional(readOnly = true)
@@ -131,10 +136,17 @@ public class AppointmentService {
         apt.setStatus(initialStatus);
         apt.setWalkIn(walkIn);
         apt.setNotes(req.notes() != null ? req.notes().trim() : "");
+        BigDecimal depositAmount = service.getPriceKes()
+            .multiply(BigDecimal.valueOf(settings.getDepositPercent()))
+            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         apt.setPriceSnapshotKes(service.getPriceKes());
+        apt.setDepositAmountKes(depositAmount);
+        apt.setDepositPaid(false);
         apt.setCreatedAt(now);
         apt.setUpdatedAt(now);
         appointmentRepository.save(apt);
+
+        chatService.ensureBookingConversation(apt, null);
 
         String notifType = initialStatus == AppointmentStatus.CONFIRMED
             ? "BOOKING_CONFIRMED"

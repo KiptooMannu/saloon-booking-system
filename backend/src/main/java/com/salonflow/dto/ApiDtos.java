@@ -180,6 +180,9 @@ public final class ApiDtos {
         String notes,
         String cancellationReason,
         BigDecimal priceSnapshotKes,
+        BigDecimal depositAmountKes,
+        boolean depositPaid,
+        String depositPaidAt,
         String createdAt,
         String updatedAt
     ) {}
@@ -309,8 +312,65 @@ public final class ApiDtos {
         boolean acceptCash,
         boolean acceptManualMpesa,
         boolean acceptCard,
-        String mpesaPaybillOrTill
+        String mpesaPaybillOrTill,
+        @Min(0) @Max(100) Integer depositPercent,
+        String paymentInstructions
     ) {}
+
+    public record ChatMessageDto(
+        String id,
+        String conversationId,
+        String senderRole,
+        String senderName,
+        String body,
+        String createdAt
+    ) {}
+
+    public record ChatConversationDto(
+        String id,
+        String type,
+        String appointmentId,
+        String bookingReference,
+        String visitorName,
+        String visitorEmail,
+        String visitorPhone,
+        String status,
+        int unreadAdminCount,
+        String lastMessagePreview,
+        String lastMessageAt,
+        String createdAt,
+        BigDecimal totalPrice,
+        BigDecimal depositAmount,
+        boolean depositPaid,
+        String appointmentStatus,
+        String serviceName,
+        String appointmentDate,
+        String appointmentTime
+    ) {}
+
+    public record CreateEnquiryChatRequest(
+        @NotBlank @Size(min = 2, max = 160) String visitorName,
+        String visitorEmail,
+        String visitorPhone,
+        @NotBlank String visitorToken,
+        @NotBlank @Size(max = 2000) String message
+    ) {}
+
+    public record SendChatMessageRequest(
+        String visitorToken,
+        String senderName,
+        @NotBlank @Size(max = 2000) String body
+    ) {}
+
+    public record OpenBookingChatRequest(
+        @NotBlank String bookingReference,
+        @NotBlank String visitorToken,
+        String visitorName,
+        String visitorEmail,
+        String visitorPhone
+    ) {}
+
+    public record ChatPresenceDto(boolean adminOnline, int onlineAdminCount) {}
 
     public record PopularServiceStatDto(
         String serviceId,

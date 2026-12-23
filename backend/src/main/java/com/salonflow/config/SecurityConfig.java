@@ -61,6 +61,12 @@ public class SecurityConfig {
                     "/api/auth/register",
                     "/api/auth/bootstrap-status",
                     "/api/auth/setup-admin",
+                    "/ws/chat/**",
+                    "/api/chat/presence",
+                    "/api/chat/enquiries",
+                    "/api/chat/booking-chat",
+                    "/api/chat/my-conversations",
+                    "/api/chat/conversations/*/messages",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html"
