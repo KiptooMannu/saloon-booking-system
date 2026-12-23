@@ -38,6 +38,11 @@ import {
 } from '../../../core/services/public-portal.service';
 import { extractApiError } from '../../../core/utils/api-error.utils';
 import {
+  getAvatarTone,
+  getInitials,
+  resolveAssetUrl as resolveAsset,
+} from '../../../core/utils/asset-url.utils';
+import {
   formatDuration,
   formatKes,
   getAppointmentStatusBadgeColor,
@@ -71,8 +76,6 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   mpesaPaybillOrTill: '',
 };
 
-const PUBLIC_PORTAL_CACHE_KEY = 'salonflow-public-portal-v1';
-const PUBLIC_PORTAL_CACHE_TTL_MS = 5 * 60 * 1000;
 const SERVICES_PER_PAGE = 6;
 
 @Component({
@@ -194,15 +197,20 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly formatDuration = formatDuration;
   readonly getStatusLabel = getAppointmentStatusLabel;
   readonly getStatusColor = getAppointmentStatusBadgeColor;
+  readonly getInitials = getInitials;
+  readonly getAvatarTone = getAvatarTone;
+  readonly failedAvatarIds = signal<Set<string>>(new Set());
 
   ngOnInit(): void {
     const preselectedServiceId = this.route.snapshot.queryParamMap.get('serviceId');
-    const cached = this.readCachedPortal();
+    const preselectedEmployeeId = this.route.snapshot.queryParamMap.get('employeeId');
+    const cached = this.portalService.getCachedPortal();
     if (cached) {
       this.applyPortalPayload(cached);
       this.isLoadingPortal.set(false);
+      this.applyPreselections(preselectedServiceId, preselectedEmployeeId);
     }
-    this.loadPortal(preselectedServiceId);
+    this.loadPortal(preselectedServiceId, preselectedEmployeeId);
 
     if (this.currentUser()?.role === 'CUSTOMER') {
       this.customerService.getMyCustomerProfile().subscribe({
@@ -219,22 +227,14 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private loadPortal(preselectedServiceId: string | null): void {
+  private loadPortal(preselectedServiceId: string | null, preselectedEmployeeId: string | null): void {
     this.isRefreshingPortal.set(true);
     this.portalService.getPortal().subscribe({
       next: (data) => {
         this.applyPortalPayload(data);
-        this.writeCachedPortal(data);
         this.isLoadingPortal.set(false);
         this.isRefreshingPortal.set(false);
-
-        if (
-          preselectedServiceId &&
-          this.activeServices().some((s) => s.id === preselectedServiceId)
-        ) {
-          this.selectedServiceId.set(preselectedServiceId);
-          this.currentStep.set(2);
-        }
+        this.applyPreselections(preselectedServiceId, preselectedEmployeeId);
       },
       error: (err) => {
         this.isLoadingPortal.set(false);
@@ -246,6 +246,25 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private applyPreselections(
+    preselectedServiceId: string | null,
+    preselectedEmployeeId: string | null,
+  ): void {
+    if (
+      preselectedEmployeeId &&
+      this.employees().some((e) => e.id === preselectedEmployeeId)
+    ) {
+      this.selectedEmployeeId.set(preselectedEmployeeId);
+    }
+    if (
+      preselectedServiceId &&
+      this.activeServices().some((s) => s.id === preselectedServiceId)
+    ) {
+      this.selectedServiceId.set(preselectedServiceId);
+      this.currentStep.set(2);
+    }
+  }
+
   private applyPortalPayload(data: PublicPortalPayload): void {
     this.settings.set(data.settings);
     this.categories.set([...data.categories].sort((a, b) => a.sortOrder - b.sortOrder));
@@ -253,31 +272,35 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
     this.employees.set(data.employees.filter((e) => e.active));
   }
 
-  private readCachedPortal(): PublicPortalPayload | null {
-    try {
-      const raw = sessionStorage.getItem(PUBLIC_PORTAL_CACHE_KEY);
-      if (!raw) return null;
-      const cached = JSON.parse(raw) as { savedAt: number; payload: PublicPortalPayload };
-      if (Date.now() - cached.savedAt > PUBLIC_PORTAL_CACHE_TTL_MS) return null;
-      return cached.payload;
-    } catch {
-      return null;
-    }
+  resolveAssetUrl(url: string | null | undefined, fallback = 'images/services/photos/hair-salon.jpg'): string {
+    return resolveAsset(url, fallback);
   }
 
-  private writeCachedPortal(payload: PublicPortalPayload): void {
-    try {
-      sessionStorage.setItem(
-        PUBLIC_PORTAL_CACHE_KEY,
-        JSON.stringify({ savedAt: Date.now(), payload }),
-      );
-    } catch {
-      // Storage can be unavailable in privacy mode; the live API remains the source of truth.
-    }
+  onImageError(event: Event, fallback = 'images/services/photos/hair-salon.jpg'): void {
+    const img = event.target as HTMLImageElement | null;
+    if (!img || img.dataset['fallbackApplied']) return;
+    img.dataset['fallbackApplied'] = '1';
+    img.src = resolveAsset(fallback, fallback);
+  }
+
+  hasEmployeeAvatar(emp: Employee): boolean {
+    const url = (emp.avatarUrl ?? '').trim();
+    return Boolean(url) && !this.failedAvatarIds().has(emp.id);
+  }
+
+  onAvatarError(employeeId: string): void {
+    this.failedAvatarIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(employeeId);
+      return next;
+    });
   }
 
   retryPortalLoad(): void {
-    this.loadPortal(this.route.snapshot.queryParamMap.get('serviceId'));
+    this.loadPortal(
+      this.route.snapshot.queryParamMap.get('serviceId'),
+      this.route.snapshot.queryParamMap.get('employeeId'),
+    );
   }
 
   selectCategory(categoryId: string): void {

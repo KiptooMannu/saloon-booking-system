@@ -1,189 +1,402 @@
 <div class="min-h-screen bg-gray-50 dark:bg-gray-950">
   <app-public-header />
 
-  <!-- Hero Section -->
-  <section class="relative overflow-hidden border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-    <div class="mx-auto grid max-w-(--breakpoint-2xl) gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-20">
-      <div class="lg:col-span-7">
-        <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1 text-xs font-medium text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-300">
-          <span>{{ settings().location }}</span>
-          <span>·</span>
-          <span>{{ settings().openingTime }} - {{ settings().closingTime }}</span>
+  <!-- Hero -->
+  <section class="relative isolate overflow-hidden border-b border-stone-200 bg-[#f7f4ef] text-stone-950">
+    <div class="absolute inset-0 opacity-25">
+      <div class="absolute -left-24 top-16 size-72 rounded-full bg-amber-200 blur-[110px]"></div>
+      <div class="absolute right-10 top-0 size-96 rounded-full bg-rose-200 blur-[130px]"></div>
+    </div>
+    <div class="relative mx-auto grid max-w-(--breakpoint-2xl) items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-24">
+      <div class="mx-auto max-w-2xl text-center lg:mx-0 lg:text-start">
+        <div class="mx-auto inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-semibold shadow-sm lg:mx-0">
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          {{ settings().location || 'Your neighbourhood beauty studio' }}
         </div>
-
-        <h1 class="text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl dark:text-white">
-          Look Good. <span class="text-brand-600 dark:text-brand-400">Feel Amazing.</span>
+        <h1 class="mt-6 text-5xl font-bold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
+          Beauty, craft &amp; confidence
+          <span class="text-rose-700">all in one studio.</span>
         </h1>
-        <p class="mt-4 max-w-xl text-base leading-relaxed text-gray-600 dark:text-gray-300">
-          {{ settings().description }} Choose your treatment, pick a preferred stylist, and reserve an available time slot in seconds.
+        <p class="mx-auto mt-6 max-w-xl text-base leading-7 text-stone-600 sm:text-lg lg:mx-0">
+          {{ settings().description || 'Discover specialist salon, beauty, barber, piercing and tattoo services, then reserve your preferred time in moments.' }}
         </p>
-
-        <div class="mt-8 flex flex-wrap items-center gap-3.5">
-          <a
-            routerLink="/book"
-            class="inline-flex h-12 items-center justify-center rounded-[10px] bg-brand-500 px-6 text-sm font-semibold text-white shadow-theme-sm transition-colors hover:bg-brand-600"
-          >
-            Book Appointment
+        <div class="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+          <a routerLink="/book" class="inline-flex h-12 items-center justify-center rounded-xl bg-stone-950 px-6 text-sm font-semibold text-white shadow-lg shadow-stone-300 transition hover:-translate-y-0.5 hover:bg-rose-700">
+            Book an appointment
           </a>
-          <a
-            href="#services"
-            class="inline-flex h-12 items-center justify-center rounded-[10px] border border-gray-300 bg-white px-6 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/60"
-          >
-            Explore Services ({{ activeServices().length }})
+          <a href="#services" class="inline-flex h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-6 text-sm font-semibold transition hover:border-stone-500">
+            Explore {{ activeServices().length || '...' }} services
+          </a>
+          <a href="#lookbook" class="inline-flex h-12 items-center justify-center rounded-xl border border-stone-200 bg-white/70 px-5 text-sm font-semibold text-stone-700 transition hover:bg-white">
+            View lookbook
           </a>
         </div>
-
-        <dl class="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-gray-200 pt-6 dark:border-gray-800">
+        <div class="mt-10 grid grid-cols-2 gap-4 border-t border-stone-300 pt-6 text-center sm:grid-cols-3 lg:text-start">
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Open Days</dt>
-            <dd class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{{ openDaysLabel() }}</dd>
+            <p class="text-2xl font-bold tabular-nums">{{ activeServices().length }}</p>
+            <p class="mt-1 text-xs text-stone-500">Studio services</p>
           </div>
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Specialists</dt>
-            <dd class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{{ activeEmployees().length }} Active Stylists</dd>
+            <p class="text-2xl font-bold tabular-nums">{{ activeEmployees().length }}</p>
+            <p class="mt-1 text-xs text-stone-500">Active specialists</p>
           </div>
-          <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Payment</dt>
-            <dd class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">Cash &amp; M-Pesa</dd>
+          <div class="col-span-2 sm:col-span-1">
+            <p class="text-lg font-bold tabular-nums">{{ settings().openingTime }} - {{ settings().closingTime }}</p>
+            <p class="mt-1 text-xs text-stone-500">{{ openDaysLabel() }}</p>
           </div>
-        </dl>
+        </div>
       </div>
 
-      <div class="lg:col-span-5">
-        <div class="rounded-3xl border border-gray-200 bg-gray-50 p-6 shadow-theme-md dark:border-gray-800 dark:bg-gray-950">
-          <div class="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-800">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-brand-600 dark:text-brand-400">
-                Featured Menu
-              </p>
-              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                Popular Treatments
-              </h2>
-            </div>
-            <a routerLink="/book" class="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400">
-              View All
-            </a>
+      <div class="relative mx-auto w-full max-w-xl">
+        <div class="absolute start-4 top-4 z-10 rounded-2xl border border-stone-200 bg-white p-3 shadow-2xl sm:p-4">
+          <p class="text-xs uppercase tracking-[0.2em] text-rose-700">Now booking</p>
+          <p class="mt-2 text-lg font-semibold">Hair · Beauty · Ink</p>
+        </div>
+        <div class="grid grid-cols-[1fr_.72fr] items-end gap-3 sm:gap-4">
+          <div class="mt-14 overflow-hidden rounded-[2rem] border border-stone-200 bg-white p-2.5 shadow-xl sm:p-3">
+            <img
+              [src]="resolveAssetUrl('images/services/photos/tattoo-4.jpg')"
+              alt="Tattoo artist working on forearm sleeve"
+              loading="eager"
+              fetchpriority="high"
+              decoding="sync"
+              (error)="onImageError($event)"
+              class="h-[280px] w-full rounded-[1.5rem] object-cover sm:h-[330px]"
+            />
           </div>
-
-          <div class="mt-4 divide-y divide-gray-200 dark:divide-gray-800">
-            @for (srv of activeServices().slice(0, 4); track srv.id) {
-              <div class="flex items-center justify-between gap-4 py-3.5">
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
-                    {{ srv.name }}
-                  </p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ formatDuration(srv.durationMinutes) }}
-                  </p>
-                </div>
-                <div class="flex items-center gap-3 shrink-0">
-                  <span class="text-sm font-semibold text-gray-900 dark:text-white tabular-nums">
-                    {{ formatKes(srv.priceKes) }}
-                  </span>
-                  <a
-                    [routerLink]="['/book']"
-                    [queryParams]="{ serviceId: srv.id }"
-                    class="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/25"
-                  >
-                    Book
-                  </a>
-                </div>
-              </div>
-            }
+          <div class="space-y-3 pb-0 sm:space-y-4">
+            <div class="overflow-hidden rounded-[1.5rem] border border-stone-200 bg-white p-2 shadow-lg">
+              <img
+                [src]="resolveAssetUrl('images/services/photos/haircut.jpg')"
+                alt="Precision barber haircut in progress"
+                loading="eager"
+                decoding="async"
+                (error)="onImageError($event)"
+                class="h-32 w-full rounded-2xl object-cover sm:h-44"
+              />
+            </div>
+            <div class="overflow-hidden rounded-[1.5rem] border border-stone-200 bg-white p-2 shadow-lg">
+              <img
+                [src]="resolveAssetUrl('images/services/photos/pexels-3997379.jpg')"
+                alt="Nail technician showing gel manicure shades"
+                loading="eager"
+                decoding="async"
+                (error)="onImageError($event)"
+                class="h-32 w-full rounded-2xl object-cover sm:h-44"
+              />
+            </div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- Optional Neon Realtime Live Activity (only when sidecar is explicitly enabled) -->
+  @if (realtimeEnabled) {
+    <section class="border-y border-stone-200 bg-white py-10 dark:border-gray-800 dark:bg-gray-900">
+      <div class="mx-auto max-w-(--breakpoint-2xl) px-4 sm:px-6">
+        <div class="grid gap-6 lg:grid-cols-[1fr_2fr] lg:items-start">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.22em] text-rose-700">Neon Realtime</p>
+            <h2 class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">Live activity</h2>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+              Changes inserted in Postgres appear here without polling.
+            </p>
+            <div class="mt-4 flex gap-2">
+              <input
+                [value]="realtimeName()"
+                (input)="realtimeName.set($any($event.target).value)"
+                (keydown.enter)="addRealtimeEvent()"
+                placeholder="Add live event"
+                class="h-10 min-w-0 flex-1 rounded-xl border border-gray-300 px-3 text-sm outline-none focus:border-rose-500 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
+              />
+              <button type="button" (click)="addRealtimeEvent()" class="h-10 rounded-xl bg-stone-950 px-4 text-sm font-semibold text-white hover:bg-rose-700">
+                Add
+              </button>
+            </div>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Status: {{ realtimeStatus() }}</p>
+            @if (realtimeError()) {
+              <p class="mt-1 text-xs text-error-500">{{ realtimeError() }}</p>
+            }
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">
+            @for (event of realtimeEventsRows(); track event.id) {
+              <div class="rounded-xl border border-gray-200 px-4 py-3 dark:border-gray-800">
+                <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ event.name }}</p>
+                <p class="mt-1 text-xs text-gray-400">#{{ event.id }} · {{ event.created_at }}</p>
+              </div>
+            } @empty {
+              <p class="text-sm text-gray-500 dark:text-gray-400">Waiting for live rows...</p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
   <!-- Service Catalogue -->
   <section id="services" class="mx-auto max-w-(--breakpoint-2xl) px-4 py-14 sm:px-6">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Service Catalogue</h2>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Transparent pricing in Kenyan Shillings (KES) and estimated session durations.
+    <div class="flex flex-col items-center gap-5">
+      <div class="text-center">
+        <p class="text-xs font-bold uppercase tracking-[0.24em] text-violet-600 dark:text-violet-400">The menu</p>
+        <h2 class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">Choose your experience</h2>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          Explore salon, beauty, barber, piercing and tattoo services with clear pricing.
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-2">
+      <div class="flex w-full max-w-2xl flex-col gap-3 sm:flex-row">
+        <label class="relative block flex-1">
+          <span class="sr-only">Search services</span>
+          <input
+            type="search"
+            [value]="serviceSearch()"
+            (input)="updateServiceSearch($any($event.target).value)"
+            placeholder="Search tattoos, haircuts, braids, nails..."
+            class="h-11 w-full rounded-xl border border-gray-300 bg-white px-4 pe-10 text-sm text-gray-800 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          />
+          <svg class="absolute end-3 top-3 size-5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+        </label>
+
+        <select
+          [value]="serviceSort()"
+          (change)="updateServiceSort($any($event.target).value)"
+          aria-label="Sort services"
+          class="h-11 rounded-xl border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 outline-none transition focus:border-violet-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+        >
+          <option value="recommended">Sort: Recommended</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="duration-asc">Duration: Shortest</option>
+          <option value="name-asc">Name: A to Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mt-7 overflow-x-auto pb-2">
+      <div class="flex min-w-max justify-center gap-2">
         <button
           type="button"
-          (click)="selectedCategoryId.set('ALL')"
-          class="rounded-lg px-3.5 py-2 text-xs font-medium transition-colors"
+          (click)="selectCategory('ALL')"
+          class="rounded-full px-4 py-2 text-xs font-semibold transition-colors"
           [ngClass]="
-            selectedCategoryId() === 'ALL'
-              ? 'bg-brand-500 text-white'
-              : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300'
+            selectedCategoryId() === 'ALL' && !showSavedOnly()
+              ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
+              : 'border border-gray-200 bg-white text-gray-700 hover:border-violet-300 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300'
           "
         >
-          All Categories
+          All services ({{ activeServices().length }})
+        </button>
+        <button
+          type="button"
+          (click)="toggleSavedOnly()"
+          class="rounded-full px-4 py-2 text-xs font-semibold transition-colors"
+          [ngClass]="
+            showSavedOnly()
+              ? 'bg-rose-600 text-white'
+              : 'border border-gray-200 bg-white text-gray-700 hover:border-rose-300 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300'
+          "
+        >
+          Saved ({{ savedServiceIds().length }})
         </button>
         @for (cat of categories(); track cat.id) {
           <button
             type="button"
-            (click)="selectedCategoryId.set(cat.id)"
-            class="rounded-lg px-3.5 py-2 text-xs font-medium transition-colors"
+            (click)="selectCategory(cat.id)"
+            class="rounded-full px-4 py-2 text-xs font-semibold transition-colors"
             [ngClass]="
-              selectedCategoryId() === cat.id
-                ? 'bg-brand-500 text-white'
-                : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300'
+              selectedCategoryId() === cat.id && !showSavedOnly()
+                ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
+                : 'border border-gray-200 bg-white text-gray-700 hover:border-violet-300 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300'
             "
           >
-            {{ cat.name }}
+            {{ cat.name }} ({{ getCategoryCount(cat.id) }})
           </button>
         }
       </div>
     </div>
 
-    <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-      @for (service of filteredServices(); track service.id) {
-        <article class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs transition-shadow hover:shadow-theme-md dark:border-gray-800 dark:bg-gray-900">
-          <div class="h-44 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-            <img
-              [src]="service.imageUrl || '/images/cards/card-01.jpg'"
-              [alt]="service.name"
-              class="h-full w-full object-cover"
-            />
-          </div>
-          <div class="flex flex-1 flex-col p-5">
-            <div class="flex items-center justify-between gap-2">
-              <app-badge color="primary" size="sm">{{ getCategoryName(service.categoryId) }}</app-badge>
-              <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                {{ formatDuration(service.durationMinutes) }}
-              </span>
+    @if (errorMsg() && !loading()) {
+      <div class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
+        <p class="font-semibold text-rose-900 dark:text-rose-200">{{ errorMsg() }}</p>
+        <p class="mt-1 text-xs text-rose-700 dark:text-rose-300">The server may be waking up. Tap retry to load live services.</p>
+        <button
+          type="button"
+          (click)="loadPortal(true)"
+          class="mt-4 rounded-xl bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-800"
+        >
+          Retry Loading
+        </button>
+      </div>
+    } @else if (loading()) {
+      <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+        @for (_ of [1, 2, 3, 4, 5, 6]; track $index) {
+          <div class="overflow-hidden rounded-3xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+            <div class="h-48 w-full animate-pulse bg-gray-200 dark:bg-gray-800"></div>
+            <div class="space-y-3 p-5">
+              <div class="h-4 w-24 animate-pulse rounded bg-gray-200 dark:bg-gray-800"></div>
+              <div class="h-5 w-48 animate-pulse rounded bg-gray-200 dark:bg-gray-800"></div>
+              <div class="h-4 w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800"></div>
             </div>
-
-            <h3 class="mt-3 text-lg font-semibold text-gray-900 dark:text-white">
-              {{ service.name }}
-            </h3>
-            <p class="mt-1.5 flex-1 text-sm text-gray-600 dark:text-gray-400">
-              {{ service.description }}
-            </p>
-
-            <div class="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
-              <div>
-                <p class="text-xs text-gray-400">Price</p>
-                <p class="text-base font-bold text-gray-900 dark:text-white tabular-nums">
-                  {{ formatKes(service.priceKes) }}
-                </p>
-              </div>
-              <a
-                [routerLink]="['/book']"
-                [queryParams]="{ serviceId: service.id }"
-                class="inline-flex h-10 items-center rounded-[10px] bg-brand-500 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-600"
+          </div>
+        }
+      </div>
+    } @else if (filteredServices().length === 0) {
+      <div class="mt-8 rounded-2xl border border-dashed border-gray-300 p-10 text-center dark:border-gray-700">
+        <p class="font-semibold text-gray-900 dark:text-white">No matching services</p>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          {{ showSavedOnly() ? 'Tap the heart on any service card to save it here.' : 'Try a different category or search term.' }}
+        </p>
+      </div>
+    } @else {
+      <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        @for (service of pagedServices(); track service.id) {
+          <article class="group flex flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60 dark:border-gray-800 dark:bg-gray-900 dark:hover:shadow-none">
+            <div class="relative h-52 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+              <img
+                [src]="resolveAssetUrl(service.imageUrl)"
+                [alt]="service.name"
+                loading="lazy"
+                decoding="async"
+                (error)="onImageError($event)"
+                (click)="openQuickView(service)"
+                class="h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-105"
+              />
+              <button
+                type="button"
+                (click)="toggleFavorite(service.id, $event)"
+                [attr.aria-label]="isSaved(service.id) ? 'Remove from saved' : 'Save service'"
+                class="absolute end-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-sm backdrop-blur transition hover:scale-105 hover:text-rose-600 dark:bg-gray-900/90 dark:text-gray-200"
               >
-                Select &amp; Book
-              </a>
+                <svg class="size-4" viewBox="0 0 24 24" [attr.fill]="isSaved(service.id) ? '#e11d48' : 'none'" [attr.stroke]="isSaved(service.id) ? '#e11d48' : 'currentColor'" stroke-width="2">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+              </button>
             </div>
+            <div class="flex flex-1 flex-col p-5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">{{ getCategoryName(service.categoryId) }}</span>
+                <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {{ formatDuration(service.durationMinutes) }}
+                </span>
+              </div>
+
+              <h3 class="mt-3 text-lg font-semibold text-gray-900 dark:text-white">
+                {{ service.name }}
+              </h3>
+              <p class="mt-1.5 flex-1 text-sm text-gray-600 dark:text-gray-400">
+                {{ service.description }}
+              </p>
+
+              <div class="mt-5 flex items-center justify-between gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
+                <div>
+                  <p class="text-xs text-gray-400">Price</p>
+                  <p class="text-base font-bold text-gray-900 dark:text-white tabular-nums">
+                    {{ formatKes(service.priceKes) }}
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="openQuickView(service)"
+                    class="inline-flex h-10 items-center rounded-xl border border-gray-200 px-3 text-xs font-semibold text-gray-700 transition hover:border-violet-300 hover:text-violet-700 dark:border-gray-700 dark:text-gray-300"
+                  >
+                    Details
+                  </button>
+                  <a
+                    [routerLink]="['/book']"
+                    [queryParams]="{ serviceId: service.id }"
+                    class="inline-flex h-10 items-center rounded-xl bg-gray-900 px-4 text-sm font-semibold text-white transition hover:bg-violet-600 dark:bg-white dark:text-gray-900 dark:hover:bg-violet-300"
+                  >
+                    Book
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (servicePageCount() > 1) {
+        <div class="mt-8 flex items-center justify-between">
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Page {{ servicePage() }} of {{ servicePageCount() }} · {{ filteredServices().length }} services
+            @if (refreshing()) {
+              <span> · Syncing...</span>
+            }
+          </p>
+          <div class="flex gap-2">
+            <button type="button" [disabled]="servicePage() === 1" (click)="changeServicePage(servicePage() - 1)" class="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold disabled:opacity-40 dark:border-gray-700">Previous</button>
+            <button type="button" [disabled]="servicePage() === servicePageCount()" (click)="changeServicePage(servicePage() + 1)" class="rounded-xl bg-gray-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-gray-900">Next</button>
           </div>
-        </article>
+        </div>
       }
+    }
+  </section>
+
+  <!-- Studio Lookbook / Portfolio Gallery (18 unique images, zero repeats) -->
+  <section id="lookbook" class="border-t border-gray-200 bg-white py-14 dark:border-gray-800 dark:bg-gray-900">
+    <div class="mx-auto max-w-(--breakpoint-2xl) px-4 sm:px-6">
+      <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.24em] text-rose-700 dark:text-rose-400">Studio lookbook</p>
+          <h2 class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">Tattoos, haircuts &amp; craft</h2>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Browse real studio styles across ink work, barber fades, nails, facials, and spa treatments.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          @for (tab of [
+            { id: 'ALL', label: 'All Work' },
+            { id: 'tattoo', label: 'Tattoos' },
+            { id: 'hair', label: 'Hair & Barber' },
+            { id: 'nails', label: 'Nails' },
+            { id: 'beauty', label: 'Beauty & Spa' }
+          ]; track tab.id) {
+            <button
+              type="button"
+              (click)="setGalleryFilter($any(tab.id))"
+              class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
+              [ngClass]="
+                galleryFilter() === tab.id
+                  ? 'bg-stone-950 text-white dark:bg-white dark:text-gray-900'
+                  : 'border border-gray-200 bg-gray-50 text-gray-700 hover:border-rose-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
+              "
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+        @for (item of filteredLookbook(); track item.id) {
+          <button
+            type="button"
+            (click)="openLightbox(item)"
+            class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 text-start dark:border-gray-800 dark:bg-gray-800"
+          >
+            <img
+              [src]="resolveAssetUrl(item.imageUrl)"
+              [alt]="item.title"
+              loading="lazy"
+              decoding="async"
+              (error)="onImageError($event)"
+              class="h-48 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-56"
+            />
+            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-3.5 text-white">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-rose-200">{{ item.categoryLabel }}</p>
+              <p class="mt-0.5 text-sm font-semibold leading-tight">{{ item.title }}</p>
+            </div>
+          </button>
+        }
+      </div>
     </div>
   </section>
 
   <!-- Specialists -->
-  <section id="team" class="border-t border-gray-200 bg-white py-14 dark:border-gray-800 dark:bg-gray-900">
+  <section id="team" class="border-t border-gray-200 bg-gray-50 py-14 dark:border-gray-800 dark:bg-gray-950">
     <div class="mx-auto max-w-(--breakpoint-2xl) px-4 sm:px-6">
       <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Meet Our Specialists</h2>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -193,13 +406,25 @@
       <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
         @for (emp of activeEmployees(); track emp.id) {
           @let rating = getEmployeeRating(emp.id);
-          <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6 dark:border-gray-800 dark:bg-gray-950">
+          <div class="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
             <div class="flex items-center gap-4">
-              <img
-                [src]="emp.avatarUrl || '/images/user/user-02.jpg'"
-                [alt]="emp.fullName"
-                class="size-16 rounded-full border border-gray-200 object-cover dark:border-gray-700"
-              />
+              @if (hasEmployeeAvatar(emp)) {
+                <img
+                  [src]="resolveAssetUrl(emp.avatarUrl, '')"
+                  [alt]="emp.fullName"
+                  loading="lazy"
+                  decoding="async"
+                  (error)="onAvatarError(emp.id)"
+                  class="size-16 rounded-full border border-gray-200 object-cover dark:border-gray-700"
+                />
+              } @else {
+                <div
+                  class="flex size-16 shrink-0 items-center justify-center rounded-full border border-gray-200 text-lg font-bold dark:border-gray-700"
+                  [ngClass]="getAvatarTone(emp.fullName)"
+                >
+                  {{ getInitials(emp.fullName) }}
+                </div>
+              }
               <div>
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ emp.fullName }}</h3>
                 <p class="text-xs font-medium text-brand-600 dark:text-brand-400">{{ emp.specialization }}</p>
@@ -208,9 +433,16 @@
                 </p>
               </div>
             </div>
-            <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
+            <p class="mt-4 flex-1 text-sm text-gray-600 dark:text-gray-400">
               {{ emp.bio }}
             </p>
+            <a
+              [routerLink]="['/book']"
+              [queryParams]="{ employeeId: emp.id }"
+              class="mt-5 inline-flex h-10 w-full items-center justify-center rounded-xl border border-gray-200 text-xs font-semibold text-gray-800 transition hover:border-violet-400 hover:bg-violet-50 hover:text-violet-700 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-violet-500/10"
+            >
+              Book with {{ emp.fullName.split(' ')[0] }}
+            </a>
           </div>
         }
       </div>
@@ -260,4 +492,123 @@
       </div>
     </div>
   </footer>
+
+  <!-- Service Quick View Modal -->
+  @if (quickViewService(); as srv) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs" (click)="closeQuickView()">
+      <div class="w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-gray-900" (click)="$event.stopPropagation()">
+        <div class="relative h-64 w-full bg-gray-100 dark:bg-gray-800">
+          <img
+            [src]="resolveAssetUrl(srv.imageUrl)"
+            [alt]="srv.name"
+            (error)="onImageError($event)"
+            class="h-full w-full object-cover"
+          />
+          <button
+            type="button"
+            (click)="closeQuickView()"
+            aria-label="Close modal"
+            class="absolute end-4 top-4 flex size-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="flex items-center justify-between gap-2">
+            <span class="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+              {{ getCategoryName(srv.categoryId) }}
+            </span>
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              Duration: {{ formatDuration(srv.durationMinutes) }}
+            </span>
+          </div>
+          <h3 class="mt-3 text-2xl font-bold text-gray-900 dark:text-white">{{ srv.name }}</h3>
+          <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ srv.description }}</p>
+
+          @if (getEligibleEmployees(srv).length > 0) {
+            <div class="mt-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Available specialists</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                @for (emp of getEligibleEmployees(srv); track emp.id) {
+                  <div class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 dark:border-gray-700 dark:text-gray-300">
+                    @if (hasEmployeeAvatar(emp)) {
+                      <img
+                        [src]="resolveAssetUrl(emp.avatarUrl, '')"
+                        [alt]="emp.fullName"
+                        (error)="onAvatarError(emp.id)"
+                        class="size-5 rounded-full object-cover"
+                      />
+                    } @else {
+                      <span
+                        class="flex size-5 items-center justify-center rounded-full text-[9px] font-bold"
+                        [ngClass]="getAvatarTone(emp.fullName)"
+                      >
+                        {{ getInitials(emp.fullName) }}
+                      </span>
+                    }
+                    {{ emp.fullName }}
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="mt-6 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
+            <div>
+              <p class="text-xs text-gray-400">Estimated total</p>
+              <p class="text-xl font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(srv.priceKes) }}</p>
+            </div>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                (click)="toggleFavorite(srv.id)"
+                class="inline-flex h-11 items-center rounded-xl border border-gray-300 px-4 text-sm font-semibold text-gray-700 hover:border-rose-400 hover:text-rose-600 dark:border-gray-700 dark:text-gray-300"
+              >
+                {{ isSaved(srv.id) ? 'Saved' : 'Save' }}
+              </button>
+              <a
+                [routerLink]="['/book']"
+                [queryParams]="{ serviceId: srv.id }"
+                class="inline-flex h-11 items-center rounded-xl bg-gray-900 px-6 text-sm font-semibold text-white hover:bg-violet-600 dark:bg-white dark:text-gray-900"
+              >
+                Book Now
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Lookbook Lightbox -->
+  @if (lightboxItem(); as lb) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs" (click)="closeLightbox()">
+      <div class="relative w-full max-w-3xl overflow-hidden rounded-3xl bg-gray-950 text-white shadow-2xl" (click)="$event.stopPropagation()">
+        <img
+          [src]="resolveAssetUrl(lb.imageUrl)"
+          [alt]="lb.title"
+          (error)="onImageError($event)"
+          class="max-h-[70vh] w-full object-contain bg-black"
+        />
+        <button
+          type="button"
+          (click)="closeLightbox()"
+          aria-label="Close lightbox"
+          class="absolute end-4 top-4 flex size-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/30"
+        >
+          ✕
+        </button>
+        <div class="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-300">{{ lb.categoryLabel }}</p>
+            <h3 class="text-lg font-bold">{{ lb.title }}</h3>
+            <p class="mt-1 text-sm text-gray-300">{{ lb.caption }}</p>
+          </div>
+          <a routerLink="/book" class="inline-flex h-10 items-center rounded-xl bg-white px-5 text-sm font-semibold text-gray-900 hover:bg-rose-100">
+            Book This Look
+          </a>
+        </div>
+      </div>
+    </div>
+  }
 </div>

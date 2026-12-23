@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SalonFlow</title>
+  <script>
+    (function (location) {
+      var projectSegment = '/saloon-booking-system/';
+      var route = location.pathname.startsWith(projectSegment)
+        ? '/' + location.pathname.slice(projectSegment.length)
+        : location.pathname;
+      var query = location.search ? '&' + location.search.slice(1).replace(/&/g, '~and~') : '';
+      location.replace(location.origin + projectSegment + '?/' +
+        route.slice(1).replace(/&/g, '~and~') + query + location.hash);
+    })(window.location);
+  </script>
+</head>
+<body></body>
+</html>

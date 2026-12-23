@@ -8,8 +8,14 @@ import {
   Validators,
 } from '@angular/forms';
 import { Employee, TimeOffType, WorkingHourSlot } from '../../../core/models';
+import { CloudinaryUploadService } from '../../../core/services/cloudinary-upload.service';
 import { EmployeeService } from '../../../core/services/employee.service';
 import { SalonFlowStoreService } from '../../../core/services/salon-flow-store.service';
+import {
+  getAvatarTone,
+  getInitials,
+  resolveAssetUrl as resolveAsset,
+} from '../../../core/utils/asset-url.utils';
 import { WEEKDAY_NAMES } from '../../../core/utils/salon-format.utils';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { AlertComponent } from '../../../shared/components/ui/alert/alert.component';
@@ -34,6 +40,12 @@ import { InputDirective } from '../../../shared/components/ui/input/input.direct
 export class AdminEmployeesComponent {
   private readonly store = inject(SalonFlowStoreService);
   private readonly employeeService = inject(EmployeeService);
+  private readonly cloudinaryUpload = inject(CloudinaryUploadService);
+
+  readonly getInitials = getInitials;
+  readonly getAvatarTone = getAvatarTone;
+  readonly failedAvatarIds = signal<Set<string>>(new Set());
+  readonly isUploadingAvatar = signal<boolean>(false);
 
   readonly employees = this.store.employees;
   readonly services = this.store.services;
@@ -70,6 +82,7 @@ export class AdminEmployeesComponent {
     phone: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     specialization: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     bio: new FormControl('', { nonNullable: true }),
+    avatarUrl: new FormControl('', { nonNullable: true }),
     initialPassword: new FormControl('', { nonNullable: true }),
     active: new FormControl(true, { nonNullable: true }),
   });
@@ -97,6 +110,43 @@ export class AdminEmployeesComponent {
     return this.appointments().filter((a) => a.employeeId === employeeId).length;
   }
 
+  resolveAssetUrl(url: string | null | undefined): string {
+    return resolveAsset(url, '');
+  }
+
+  hasEmployeeAvatar(emp: Employee): boolean {
+    const url = (emp.avatarUrl ?? '').trim();
+    return Boolean(url) && !this.failedAvatarIds().has(emp.id);
+  }
+
+  onAvatarError(employeeId: string): void {
+    this.failedAvatarIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(employeeId);
+      return next;
+    });
+  }
+
+  async onAvatarFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) return;
+    this.errorMsg.set('');
+    this.isUploadingAvatar.set(true);
+    try {
+      const [uploaded] = await this.cloudinaryUpload.uploadMany([file], 'saloon/specialists');
+      if (uploaded?.secure_url) {
+        this.profileForm.controls.avatarUrl.setValue(uploaded.secure_url);
+        this.noticeMsg.set('Photo uploaded. Click Save Employee to apply it.');
+      }
+    } catch {
+      this.errorMsg.set('Could not upload photo right now. You can paste an image URL instead.');
+    } finally {
+      this.isUploadingAvatar.set(false);
+      if (input) input.value = '';
+    }
+  }
+
   openCreateModal(): void {
     this.errorMsg.set('');
     this.editingEmployee.set(null);
@@ -107,6 +157,7 @@ export class AdminEmployeesComponent {
       phone: '+254 7',
       specialization: '',
       bio: '',
+      avatarUrl: '',
       initialPassword: '',
       active: true,
     });
@@ -123,6 +174,7 @@ export class AdminEmployeesComponent {
       phone: emp.phone,
       specialization: emp.specialization,
       bio: emp.bio,
+      avatarUrl: emp.avatarUrl ?? '',
       initialPassword: '',
       active: emp.active,
     });
@@ -154,6 +206,7 @@ export class AdminEmployeesComponent {
         phone: raw.phone,
         specialization: raw.specialization,
         bio: raw.bio,
+        avatarUrl: raw.avatarUrl.trim(),
         active: raw.active,
         serviceIds: this.selectedServiceIds(),
         initialPassword: raw.initialPassword,

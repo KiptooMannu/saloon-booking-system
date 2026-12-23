@@ -170,23 +170,35 @@
               <button
                 type="button"
                 (click)="selectService(srv.id)"
-                class="flex flex-col rounded-2xl border p-4 text-start transition-all"
+                class="flex flex-col overflow-hidden rounded-2xl border text-start transition-all"
                 [ngClass]="
                   selectedServiceId() === srv.id
                     ? 'border-brand-500 bg-brand-25 ring-2 ring-brand-500/20 dark:border-brand-400 dark:bg-brand-500/10'
                     : 'border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-gray-950'
                 "
               >
-                <div class="flex items-start justify-between gap-2">
-                  <span class="text-base font-semibold text-gray-900 dark:text-white">{{ srv.name }}</span>
-                  <span class="shrink-0 text-sm font-bold text-brand-600 dark:text-brand-400 tabular-nums">
-                    {{ formatKes(srv.priceKes) }}
-                  </span>
+                <div class="h-32 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+                  <img
+                    [src]="resolveAssetUrl(srv.imageUrl)"
+                    [alt]="srv.name"
+                    loading="lazy"
+                    decoding="async"
+                    (error)="onImageError($event)"
+                    class="h-full w-full object-cover"
+                  />
                 </div>
-                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ srv.description }}</p>
-                <p class="mt-3 text-xs font-medium text-gray-700 dark:text-gray-300">
-                  Duration: {{ formatDuration(srv.durationMinutes) }}
-                </p>
+                <div class="flex flex-1 flex-col p-4">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-base font-semibold text-gray-900 dark:text-white">{{ srv.name }}</span>
+                    <span class="shrink-0 text-sm font-bold text-brand-600 dark:text-brand-400 tabular-nums">
+                      {{ formatKes(srv.priceKes) }}
+                    </span>
+                  </div>
+                  <p class="mt-1.5 flex-1 text-xs text-gray-500 dark:text-gray-400">{{ srv.description }}</p>
+                  <p class="mt-3 text-xs font-medium text-gray-700 dark:text-gray-300">
+                    Duration: {{ formatDuration(srv.durationMinutes) }}
+                  </p>
+                </div>
               </button>
             }
           </div>
@@ -274,11 +286,23 @@
                     : 'border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-gray-950'
                 "
               >
-                <img
-                  [src]="emp.avatarUrl || '/images/user/user-02.jpg'"
-                  [alt]="emp.fullName"
-                  class="size-12 rounded-full object-cover border border-gray-200 dark:border-gray-700"
-                />
+                @if (hasEmployeeAvatar(emp)) {
+                  <img
+                    [src]="resolveAssetUrl(emp.avatarUrl, '')"
+                    [alt]="emp.fullName"
+                    loading="lazy"
+                    decoding="async"
+                    (error)="onAvatarError(emp.id)"
+                    class="size-12 shrink-0 rounded-full object-cover border border-gray-200 dark:border-gray-700"
+                  />
+                } @else {
+                  <div
+                    class="flex size-12 shrink-0 items-center justify-center rounded-full border border-gray-200 text-sm font-bold dark:border-gray-700"
+                    [ngClass]="getAvatarTone(emp.fullName)"
+                  >
+                    {{ getInitials(emp.fullName) }}
+                  </div>
+                }
                 <div class="min-w-0">
                   <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ emp.fullName }}</p>
                   <p class="text-xs text-brand-600 dark:text-brand-400">{{ emp.specialization }}</p>

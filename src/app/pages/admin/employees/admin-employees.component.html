@@ -29,11 +29,21 @@
       <div class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-3.5">
-            <img
-              [src]="emp.avatarUrl || '/images/user/user-02.jpg'"
-              [alt]="emp.fullName"
-              class="size-13 rounded-full border border-gray-200 object-cover dark:border-gray-700"
-            />
+            @if (hasEmployeeAvatar(emp)) {
+              <img
+                [src]="resolveAssetUrl(emp.avatarUrl)"
+                [alt]="emp.fullName"
+                (error)="onAvatarError(emp.id)"
+                class="size-13 shrink-0 rounded-full border border-gray-200 object-cover dark:border-gray-700"
+              />
+            } @else {
+              <div
+                class="flex size-13 shrink-0 items-center justify-center rounded-full border border-gray-200 text-sm font-bold dark:border-gray-700"
+                [ngClass]="getAvatarTone(emp.fullName)"
+              >
+                {{ getInitials(emp.fullName) }}
+              </div>
+            }
             <div>
               <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ emp.fullName }}</h3>
               <p class="text-xs font-medium text-brand-600 dark:text-brand-400">{{ emp.specialization }}</p>
@@ -114,6 +124,29 @@
             <input app-input type="text" formControlName="initialPassword" />
           </div>
         }
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Specialist Photo (Cloudinary Upload or URL)</label>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              app-input
+              type="url"
+              formControlName="avatarUrl"
+              placeholder="https://... (leave blank for initials avatar)"
+              className="flex-1"
+            />
+            <label class="inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+              <span>{{ isUploadingAvatar() ? 'Uploading...' : 'Upload Photo' }}</span>
+              <input
+                type="file"
+                accept="image/*"
+                class="sr-only"
+                [disabled]="isUploadingAvatar()"
+                (change)="onAvatarFileSelected($event)"
+              />
+            </label>
+          </div>
+        </div>
 
         <div>
           <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Bio</label>

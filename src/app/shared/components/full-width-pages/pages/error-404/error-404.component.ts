@@ -24,14 +24,14 @@ import { Error404Props } from './types';
         </h1>
 
         <img
-          src="/images/error/404.svg"
+          src="images/error/404.svg"
           alt="404"
           class="dark:hidden mx-auto"
           width="472"
           height="152"
         />
         <img
-          src="/images/error/404-dark.svg"
+          src="images/error/404-dark.svg"
           alt="404"
           class="hidden dark:block mx-auto"
           width="472"

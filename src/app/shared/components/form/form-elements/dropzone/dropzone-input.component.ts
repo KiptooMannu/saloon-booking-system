@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, inject, OnDestroy } from '@angular/core';
+import { CloudinaryUploadService, CloudinaryUploadResult } from '../../../../../core/services/cloudinary-upload.service';
 import { ButtonComponent } from '../../../ui/button/button.component';
 
 export interface FileWithPreview {
@@ -19,9 +20,13 @@ export interface FileWithPreview {
   templateUrl: './dropzone-input.component.html',
 })
 export class DropzoneInputComponent implements OnDestroy {
+  private readonly cloudinary = inject(CloudinaryUploadService);
   files: FileWithPreview[] = [];
   previewImage: FileWithPreview | null = null;
   isModalOpen = false;
+  uploadedImages: CloudinaryUploadResult[] = [];
+  uploadError = '';
+  uploading = false;
 
   isDragActive = false;
   isDragAccept = false;
@@ -110,6 +115,20 @@ export class DropzoneInputComponent implements OnDestroy {
       }
     });
     this.files = [];
+  }
+
+  async uploadFiles() {
+    if (this.files.length === 0 || this.uploading) return;
+    this.uploading = true;
+    this.uploadError = '';
+    try {
+      const uploaded = await this.cloudinary.uploadMany(this.files.map((item) => item.file));
+      this.uploadedImages = [...this.uploadedImages, ...uploaded];
+    } catch (error) {
+      this.uploadError = error instanceof Error ? error.message : 'Unable to upload images';
+    } finally {
+      this.uploading = false;
+    }
   }
 
   handleOpenPreview(file: FileWithPreview) {

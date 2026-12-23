@@ -13,14 +13,14 @@ import { ThemeToggleButtonComponent } from '../../../shared/components/common/th
         <a routerLink="/book-portal" class="flex items-center gap-2.5">
           <img
             class="dark:hidden"
-            src="/images/logo/salonflow-logo.svg"
+            src="images/logo/salonflow-logo.svg"
             alt="SalonFlow"
             width="154"
             height="34"
           />
           <img
             class="hidden dark:block"
-            src="/images/logo/salonflow-logo-dark.svg"
+            src="images/logo/salonflow-logo-dark.svg"
             alt="SalonFlow"
             width="154"
             height="34"
