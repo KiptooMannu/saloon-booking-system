@@ -13,6 +13,7 @@ import {
   SUPPORTED_CURRENCIES,
 } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
+import { OpenWaStatus, WhatsAppService } from '../../../core/services/whatsapp.service';
 import { extractApiError } from '../../../core/utils/api-error.utils';
 import {
   setActiveCurrency,
@@ -39,6 +40,7 @@ import { InputDirective } from '../../../shared/components/ui/input/input.direct
 })
 export class AdminSettingsComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
+  private readonly whatsAppService = inject(WhatsAppService);
 
   readonly weekdayNames = WEEKDAY_NAMES;
   readonly currencies = SUPPORTED_CURRENCIES;
@@ -49,6 +51,9 @@ export class AdminSettingsComponent implements OnInit {
   readonly errorMsg = signal<string>('');
   readonly isLoading = signal<boolean>(true);
   readonly isSaving = signal<boolean>(false);
+  readonly openWaStatus = signal<OpenWaStatus | null>(null);
+  readonly testingWhatsApp = signal<boolean>(false);
+  readonly whatsAppNotice = signal<string>('');
   private logoUrl = '/images/logo/salonflow-logo.svg';
 
   readonly form = new FormGroup({
@@ -77,6 +82,30 @@ export class AdminSettingsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSettings();
+    this.loadOpenWaStatus();
+  }
+
+  loadOpenWaStatus(): void {
+    this.whatsAppService.getStatus().subscribe({
+      next: (status) => this.openWaStatus.set(status),
+      error: () => {},
+    });
+  }
+
+  sendTestWhatsApp(): void {
+    this.testingWhatsApp.set(true);
+    this.whatsAppNotice.set('');
+    const target = this.openWaStatus()?.adminPhone || '+254113897004';
+    this.whatsAppService.sendTest(target).subscribe({
+      next: (res) => {
+        this.testingWhatsApp.set(false);
+        this.whatsAppNotice.set(res.message);
+      },
+      error: (err) => {
+        this.testingWhatsApp.set(false);
+        this.whatsAppNotice.set(extractApiError(err, 'Could not reach OpenWA gateway.'));
+      },
+    });
   }
 
   loadSettings(): void {

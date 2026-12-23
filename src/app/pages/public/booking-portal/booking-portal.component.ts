@@ -521,8 +521,8 @@ export class BookingPortalComponent implements OnInit {
   });
 
   readonly whatsappUrl = computed(() => {
-    const digits = (this.settings().phone ?? '').replace(/[^\d]/g, '');
-    if (!digits) return '';
+    const raw = (this.settings().phone ?? '').trim() || '+254113897004';
+    const digits = raw.replace(/[^\d]/g, '') || '254113897004';
     return `https://wa.me/${digits}?text=${encodeURIComponent('Hi! I would like to ask about booking at ' + this.settings().businessName)}`;
   });
 

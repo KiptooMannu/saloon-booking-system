@@ -203,6 +203,16 @@
         >
           Send Reply
         </button>
+        @if (conv.visitorPhone) {
+          <button
+            type="button"
+            (click)="sendReplyViaWhatsApp()"
+            title="Send via OpenWA WhatsApp"
+            class="h-11 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700"
+          >
+            WhatsApp
+          </button>
+        }
       </form>
     } @else {
       <div class="flex flex-1 items-center justify-center p-10 text-center text-sm text-gray-400">

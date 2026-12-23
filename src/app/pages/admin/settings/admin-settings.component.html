@@ -190,6 +190,47 @@
     </div>
   </section>
 
+  <!-- OpenWA WhatsApp Gateway -->
+  <section class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">WhatsApp Gateway (OpenWA)</h2>
+        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+          Connected studio number: <strong>{{ openWaStatus()?.adminPhone || '+254113897004' }}</strong>
+        </p>
+      </div>
+      <span
+        class="rounded-full px-3 py-1 text-xs font-bold"
+        [ngClass]="
+          openWaStatus()?.configured
+            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+            : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+        "
+      >
+        {{ openWaStatus()?.configured ? 'OpenWA Connected' : 'Setup Needed (OPENWA_* env vars)' }}
+      </span>
+    </div>
+    <p class="mt-3 text-xs leading-5 text-gray-600 dark:text-gray-300">
+      Automatic WhatsApp alerts send new bookings, 50% booking fee details, deposit confirmations, and enquiries via
+      <a href="https://github.com/rmyndharis/OpenWA" target="_blank" rel="noopener noreferrer" class="font-semibold text-violet-600 hover:underline dark:text-violet-400">rmyndharis/OpenWA</a>.
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button
+        app-button
+        variant="outline"
+        size="sm"
+        type="button"
+        [disabled]="testingWhatsApp()"
+        (click)="sendTestWhatsApp()"
+      >
+        {{ testingWhatsApp() ? 'Sending Test...' : 'Send Test WhatsApp Message' }}
+      </button>
+      @if (whatsAppNotice()) {
+        <span class="text-xs text-gray-600 dark:text-gray-300">{{ whatsAppNotice() }}</span>
+      }
+    </div>
+  </section>
+
   <div class="flex justify-end">
     <button app-button type="submit" [disabled]="isSaving()">
       {{ isSaving() ? 'Saving...' : 'Save Settings' }}

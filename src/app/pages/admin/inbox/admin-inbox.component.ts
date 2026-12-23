@@ -15,6 +15,7 @@ import {
   ChatMessage,
   ChatService,
 } from '../../../core/services/chat.service';
+import { WhatsAppService } from '../../../core/services/whatsapp.service';
 import { extractApiError } from '../../../core/utils/api-error.utils';
 import { formatMoney } from '../../../core/utils/salon-format.utils';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
@@ -30,6 +31,7 @@ type InboxFilter = 'ALL' | 'BOOKING' | 'ENQUIRY' | 'UNREAD';
 export class AdminInboxComponent implements OnInit, OnDestroy {
   readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
+  private readonly whatsAppService = inject(WhatsAppService);
 
   readonly conversations = signal<ChatConversation[]>([]);
   readonly selectedConv = signal<ChatConversation | null>(null);
@@ -189,6 +191,20 @@ export class AdminInboxComponent implements OnInit, OnDestroy {
         this.noticeMsg.set(`Deposit verified & ${updated.bookingReference} confirmed!`);
       },
       error: (err) => this.errorMsg.set(extractApiError(err, 'Could not verify deposit.')),
+    });
+  }
+
+  sendReplyViaWhatsApp(): void {
+    const conv = this.selectedConv();
+    const text = this.replyText().trim() || conv?.lastMessagePreview?.trim();
+    if (!conv?.visitorPhone || !text) {
+      this.errorMsg.set('Enter a message first (and ensure the client has a phone number).');
+      return;
+    }
+    this.errorMsg.set('');
+    this.whatsAppService.sendMessage(conv.visitorPhone, text).subscribe({
+      next: (res) => this.noticeMsg.set(res.message),
+      error: (err) => this.errorMsg.set(extractApiError(err, 'Could not send WhatsApp message.')),
     });
   }
 
