@@ -1,1 +1,0 @@
-import{J as M,Nt as h,T as s,ft as ZD}from"./main-DOI5GZZD.js";var o=class t{http=h(ZD);getSettings(){return this.http.get(`${s.apiBaseUrl}/settings`)}saveSettings(s$1){return this.http.put(`${s.apiBaseUrl}/settings`,s$1)}static ɵfac=function(a){return new(a||t)};static ɵprov=M({token:t,factory:t.ɵfac,providedIn:`root`})};export{o as t};
