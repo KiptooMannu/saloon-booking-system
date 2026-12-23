@@ -63,6 +63,12 @@ public class AppointmentEntity {
     @Column(name = "deposit_paid_at")
     private Instant depositPaidAt;
 
+    @Column(name = "promo_code", length = 40)
+    private String promoCode;
+
+    @Column(name = "discount_amount_kes", nullable = false, precision = 12, scale = 2)
+    private BigDecimal discountAmountKes = BigDecimal.ZERO;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -101,6 +107,10 @@ public class AppointmentEntity {
     public void setDepositPaid(boolean depositPaid) { this.depositPaid = depositPaid; }
     public Instant getDepositPaidAt() { return depositPaidAt; }
     public void setDepositPaidAt(Instant depositPaidAt) { this.depositPaidAt = depositPaidAt; }
+    public String getPromoCode() { return promoCode; }
+    public void setPromoCode(String promoCode) { this.promoCode = promoCode; }
+    public BigDecimal getDiscountAmountKes() { return discountAmountKes; }
+    public void setDiscountAmountKes(BigDecimal discountAmountKes) { this.discountAmountKes = discountAmountKes; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

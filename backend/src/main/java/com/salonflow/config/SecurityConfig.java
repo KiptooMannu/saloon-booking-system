@@ -67,6 +67,7 @@ public class SecurityConfig {
                     "/api/chat/booking-chat",
                     "/api/chat/my-conversations",
                     "/api/chat/conversations/*/messages",
+                    "/api/promos/validate",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html"

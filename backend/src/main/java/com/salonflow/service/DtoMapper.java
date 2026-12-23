@@ -134,6 +134,8 @@ public final class DtoMapper {
             a.getDepositAmountKes(),
             a.isDepositPaid(),
             a.getDepositPaidAt() != null ? a.getDepositPaidAt().toString() : null,
+            a.getPromoCode(),
+            a.getDiscountAmountKes(),
             a.getCreatedAt().toString(),
             a.getUpdatedAt().toString()
         );

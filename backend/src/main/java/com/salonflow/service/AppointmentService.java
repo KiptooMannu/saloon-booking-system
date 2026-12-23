@@ -37,6 +37,7 @@ public class AppointmentService {
     private final EmailDispatchService emailDispatchService;
     private final SecurityContextHelper securityContextHelper;
     private final ChatService chatService;
+    private final PromoCodeService promoCodeService;
 
     public AppointmentService(
         AppointmentRepository appointmentRepository,
@@ -49,7 +50,8 @@ public class AppointmentService {
         AvailabilityDomainService availabilityService,
         EmailDispatchService emailDispatchService,
         SecurityContextHelper securityContextHelper,
-        ChatService chatService
+        ChatService chatService,
+        PromoCodeService promoCodeService
     ) {
         this.appointmentRepository = appointmentRepository;
         this.customerRepository = customerRepository;
@@ -62,6 +64,7 @@ public class AppointmentService {
         this.emailDispatchService = emailDispatchService;
         this.securityContextHelper = securityContextHelper;
         this.chatService = chatService;
+        this.promoCodeService = promoCodeService;
     }
 
     @Transactional(readOnly = true)
@@ -136,10 +139,17 @@ public class AppointmentService {
         apt.setStatus(initialStatus);
         apt.setWalkIn(walkIn);
         apt.setNotes(req.notes() != null ? req.notes().trim() : "");
-        BigDecimal depositAmount = service.getPriceKes()
+        PromoCodeService.AppliedPromo appliedPromo =
+            promoCodeService.applyAndConsume(req.promoCode(), service.getPriceKes());
+        BigDecimal finalPrice = service.getPriceKes()
+            .subtract(appliedPromo.discountAmount())
+            .max(BigDecimal.ZERO);
+        BigDecimal depositAmount = finalPrice
             .multiply(BigDecimal.valueOf(settings.getDepositPercent()))
             .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        apt.setPriceSnapshotKes(service.getPriceKes());
+        apt.setPriceSnapshotKes(finalPrice);
+        apt.setPromoCode(appliedPromo.code());
+        apt.setDiscountAmountKes(appliedPromo.discountAmount());
         apt.setDepositAmountKes(depositAmount);
         apt.setDepositPaid(false);
         apt.setCreatedAt(now);

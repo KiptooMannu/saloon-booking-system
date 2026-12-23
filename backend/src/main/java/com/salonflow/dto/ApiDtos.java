@@ -183,6 +183,8 @@ public final class ApiDtos {
         BigDecimal depositAmountKes,
         boolean depositPaid,
         String depositPaidAt,
+        String promoCode,
+        BigDecimal discountAmountKes,
         String createdAt,
         String updatedAt
     ) {}
@@ -197,7 +199,8 @@ public final class ApiDtos {
         @NotBlank String date,
         @NotBlank String startTime,
         String notes,
-        boolean isWalkIn
+        boolean isWalkIn,
+        String promoCode
     ) {}
 
     public record StatusUpdateRequest(
@@ -371,6 +374,63 @@ public final class ApiDtos {
     ) {}
 
     public record ChatPresenceDto(boolean adminOnline, int onlineAdminCount) {}
+
+    public record PromoCodeDto(
+        String id,
+        String code,
+        String description,
+        String discountType,
+        BigDecimal discountValue,
+        Integer maxUses,
+        int usedCount,
+        String expiresAt,
+        boolean active,
+        String createdAt
+    ) {}
+
+    public record SavePromoCodeRequest(
+        @NotBlank @Size(min = 2, max = 40) String code,
+        String description,
+        @NotBlank String discountType,
+        @NotNull @DecimalMin("0.01") BigDecimal discountValue,
+        Integer maxUses,
+        String expiresAt,
+        boolean active
+    ) {}
+
+    public record ValidatePromoRequest(
+        @NotBlank String code,
+        @NotBlank String serviceId
+    ) {}
+
+    public record ValidatePromoResponse(
+        boolean valid,
+        String code,
+        String discountType,
+        BigDecimal discountValue,
+        BigDecimal originalPrice,
+        BigDecimal discountAmount,
+        BigDecimal finalPrice,
+        BigDecimal depositAmount,
+        String message
+    ) {}
+
+    public record BookingLookupDto(
+        String id,
+        String bookingReference,
+        String status,
+        String serviceName,
+        String employeeName,
+        String date,
+        String startTime,
+        String endTime,
+        BigDecimal totalPrice,
+        BigDecimal discountAmount,
+        String promoCode,
+        BigDecimal depositAmount,
+        boolean depositPaid,
+        String currency
+    ) {}
 
     public record PopularServiceStatDto(
         String serviceId,
