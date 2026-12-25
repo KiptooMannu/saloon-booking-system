@@ -47,6 +47,9 @@ spring:
             enable: true
 
 app:
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    chat-id: ${TELEGRAM_CHAT_ID:}
   openwa:
     base-url: ${OPENWA_BASE_URL:}
     api-key: ${OPENWA_API_KEY:}

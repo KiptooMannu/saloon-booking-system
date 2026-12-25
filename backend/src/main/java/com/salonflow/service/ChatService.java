@@ -28,6 +28,7 @@ public class ChatService {
     private final SecurityContextHelper securityContextHelper;
     private final ChatWebSocketHandler webSocketHandler;
     private final OpenWaService openWaService;
+    private final TelegramAlertService telegramAlertService;
 
     public ChatService(
         ChatConversationRepository conversationRepository,
@@ -39,7 +40,8 @@ public class ChatService {
         AuditLogRepository auditLogRepository,
         SecurityContextHelper securityContextHelper,
         ChatWebSocketHandler webSocketHandler,
-        OpenWaService openWaService
+        OpenWaService openWaService,
+        TelegramAlertService telegramAlertService
     ) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
@@ -51,6 +53,7 @@ public class ChatService {
         this.securityContextHelper = securityContextHelper;
         this.webSocketHandler = webSocketHandler;
         this.openWaService = openWaService;
+        this.telegramAlertService = telegramAlertService;
     }
 
     @Transactional(readOnly = true)
@@ -193,11 +196,11 @@ public class ChatService {
         ChatConversationDto convDto = toConversationDto(conv);
         webSocketHandler.broadcastNewMessage(conv.getId(), toMessageDto(msg), convDto);
 
-        openWaService.notifyAdminAsync(
-            "New SalonFlow Enquiry\nFrom: " + conv.getVisitorName()
-                + (conv.getVisitorPhone() != null ? " (" + conv.getVisitorPhone() + ")" : "")
-                + "\nMessage: " + trimmedMsg
-        );
+        String enquiryAlert = "New SalonFlow Enquiry\nFrom: " + conv.getVisitorName()
+            + (conv.getVisitorPhone() != null ? " (" + conv.getVisitorPhone() + ")" : "")
+            + "\nMessage: " + trimmedMsg;
+        telegramAlertService.notifyAdminAsync(enquiryAlert);
+        openWaService.notifyAdminAsync(enquiryAlert);
         return convDto;
     }
 
@@ -258,8 +261,12 @@ public class ChatService {
         ChatConversationDto convDto = toConversationDto(conv);
         webSocketHandler.broadcastNewMessage(conv.getId(), toMessageDto(sysMsg), convDto);
 
-        openWaService.notifyAdminAsync("New SalonFlow Booking!\nClient: " + apt.getCustomer().getFullName() + "\n" + welcome);
-        openWaService.notifyPhoneAsync(apt.getCustomer().getPhone(), welcome);
+        String bookingAlert = "New SalonFlow Booking!\nClient: " + apt.getCustomer().getFullName()
+            + "\nPhone: " + apt.getCustomer().getPhone()
+            + "\nEmail: " + apt.getCustomer().getEmail()
+            + "\n" + welcome;
+        telegramAlertService.notifyAdminAsync(bookingAlert);
+        openWaService.notifyAdminAsync(bookingAlert);
         return convDto;
     }
 
@@ -299,6 +306,12 @@ public class ChatService {
 
         ChatMessageDto msgDto = toMessageDto(msg);
         webSocketHandler.broadcastNewMessage(conv.getId(), msgDto, toConversationDto(conv));
+        if (!isAdmin) {
+            telegramAlertService.notifyAdminAsync(
+                "New Inbox Message (" + (conv.getBookingReference() != null ? conv.getBookingReference() : conv.getType()) + ")\n"
+                    + "From: " + senderName + "\n" + body
+            );
+        }
         return msgDto;
     }
 
