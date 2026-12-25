@@ -17,6 +17,7 @@ public class SettingsController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public BusinessSettingsDto getSettings() {
         return settingsService.getSettings();
     }

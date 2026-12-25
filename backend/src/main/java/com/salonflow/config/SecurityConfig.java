@@ -79,8 +79,7 @@ public class SecurityConfig {
                     "/api/categories/**",
                     "/api/employees/**",
                     "/api/availability/**",
-                    "/api/reviews/**",
-                    "/api/settings/**"
+                    "/api/reviews/**"
                 ).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/appointments").permitAll()
                 .anyRequest().authenticated()
