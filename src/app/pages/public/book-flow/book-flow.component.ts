@@ -132,6 +132,7 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly loggedCustomer = signal<Customer | null>(null);
 
   readonly availableSlots = signal<TimeSlotOption[]>([]);
+  readonly loadingSlots = signal<boolean>(false);
   readonly unavailableReason = signal<string>('');
   readonly bookingError = signal<string>('');
   readonly confirmedAppointment = signal<Appointment | null>(null);
@@ -411,29 +412,48 @@ export class BookFlowComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onDateInputChange(dateStr: string): void {
-    this.selectedDate.set(dateStr);
+    const trimmed = (dateStr ?? '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return;
+    }
+    if (trimmed === this.selectedDate() && this.availableSlots().length > 0) {
+      return;
+    }
+    this.selectedDate.set(trimmed);
     this.selectedStartTime.set('');
     this.loadAvailability();
   }
 
   loadAvailability(): void {
     const srv = this.selectedService();
-    if (!srv) return;
+    const date = this.selectedDate().trim();
+    if (!srv || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.availableSlots.set([]);
+      this.unavailableReason.set('Please select a valid appointment date.');
+      return;
+    }
+    this.loadingSlots.set(true);
+    this.unavailableReason.set('');
     this.availabilityService
       .getAvailableSlots({
         serviceId: srv.id,
-        date: this.selectedDate(),
+        date,
         employeeId: this.selectedEmployeeId(),
       })
       .subscribe({
         next: (res) => {
+          this.loadingSlots.set(false);
           this.availableSlots.set(res.slots);
           this.unavailableReason.set(res.unavailableReason ?? '');
           if (!res.slots.some((s) => s.startTime === this.selectedStartTime())) {
             this.selectedStartTime.set('');
           }
         },
-        error: (err) => this.bookingError.set(extractApiError(err)),
+        error: (err) => {
+          this.loadingSlots.set(false);
+          this.availableSlots.set([]);
+          this.bookingError.set(extractApiError(err));
+        },
       });
   }
 

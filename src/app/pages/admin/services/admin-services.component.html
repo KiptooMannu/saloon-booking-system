@@ -58,8 +58,11 @@
       <article class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
         <div class="relative h-40 w-full bg-gray-100 dark:bg-gray-800">
           <img
-            [src]="srv.imageUrl || '/images/cards/card-01.jpg'"
+            [src]="resolveAssetUrl(srv.imageUrl)"
             [alt]="srv.name"
+            loading="lazy"
+            decoding="async"
+            (error)="onImageError($event)"
             class="h-full w-full object-cover"
           />
           <div class="absolute top-3 end-3">

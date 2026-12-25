@@ -12,22 +12,26 @@
 }
 
 <!-- Financial Summary Cards -->
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 md:gap-5">
   <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
     <p class="text-xs text-gray-500 dark:text-gray-400">Total Collected</p>
-    <p class="mt-2 text-2xl font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(totals().collected) }}</p>
+    <p class="mt-2 text-xl font-bold text-gray-900 dark:text-white tabular-nums">{{ formatKes(totals().collected) }}</p>
   </div>
   <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
     <p class="text-xs text-gray-500 dark:text-gray-400">Outstanding Balances</p>
-    <p class="mt-2 text-2xl font-bold text-error-600 dark:text-error-400 tabular-nums">{{ formatKes(totals().outstanding) }}</p>
+    <p class="mt-2 text-xl font-bold text-error-600 dark:text-error-400 tabular-nums">{{ formatKes(totals().outstanding) }}</p>
   </div>
   <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-    <p class="text-xs text-gray-500 dark:text-gray-400">M-Pesa (Manual Confirmed)</p>
-    <p class="mt-2 text-2xl font-bold text-success-600 dark:text-success-400 tabular-nums">{{ formatKes(totals().mpesa) }}</p>
+    <p class="text-xs text-gray-500 dark:text-gray-400">M-Pesa (Manual)</p>
+    <p class="mt-2 text-xl font-bold text-success-600 dark:text-success-400 tabular-nums">{{ formatKes(totals().mpesa) }}</p>
   </div>
   <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
     <p class="text-xs text-gray-500 dark:text-gray-400">Cash Collected</p>
-    <p class="mt-2 text-2xl font-bold text-brand-600 dark:text-brand-400 tabular-nums">{{ formatKes(totals().cash) }}</p>
+    <p class="mt-2 text-xl font-bold text-brand-600 dark:text-brand-400 tabular-nums">{{ formatKes(totals().cash) }}</p>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <p class="text-xs text-gray-500 dark:text-gray-400">Card / POS</p>
+    <p class="mt-2 text-xl font-bold text-violet-600 dark:text-violet-400 tabular-nums">{{ formatKes(totals().card) }}</p>
   </div>
 </div>
 
@@ -72,13 +76,13 @@
       <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
         @for (row of filteredRows(); track row.appointment.id) {
           <tr>
-            <td class="py-3.5 pe-4 font-medium text-gray-900 dark:text-white">{{ row.appointment.bookingReference }}</td>
-            <td class="py-3.5 pe-4 text-xs text-gray-500 dark:text-gray-400">{{ row.appointment.date }}</td>
+            <td class="py-3.5 pe-4 font-medium whitespace-nowrap text-gray-900 dark:text-white">{{ row.appointment.bookingReference }}</td>
+            <td class="py-3.5 pe-4 text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">{{ row.appointment.date }}</td>
             <td class="py-3.5 pe-4 text-gray-700 dark:text-gray-200">{{ getCustomerName(row.appointment.customerId) }}</td>
             <td class="py-3.5 pe-4 text-gray-700 dark:text-gray-200">{{ getServiceName(row.appointment.serviceId) }}</td>
-            <td class="py-3.5 pe-4 text-end tabular-nums text-gray-900 dark:text-white">{{ formatKes(row.summary.totalPriceKes) }}</td>
-            <td class="py-3.5 pe-4 text-end tabular-nums text-success-600 dark:text-success-400">{{ formatKes(row.summary.paidAmountKes) }}</td>
-            <td class="py-3.5 pe-4 text-end tabular-nums font-semibold text-gray-900 dark:text-white">{{ formatKes(row.summary.balanceDueKes) }}</td>
+            <td class="py-3.5 pe-4 text-end whitespace-nowrap tabular-nums text-gray-900 dark:text-white">{{ formatKes(row.summary.totalPriceKes) }}</td>
+            <td class="py-3.5 pe-4 text-end whitespace-nowrap tabular-nums text-success-600 dark:text-success-400">{{ formatKes(row.summary.paidAmountKes) }}</td>
+            <td class="py-3.5 pe-4 text-end whitespace-nowrap tabular-nums font-semibold text-gray-900 dark:text-white">{{ formatKes(row.summary.balanceDueKes) }}</td>
             <td class="py-3.5 pe-4">
               <app-badge [color]="getPayColor(row.summary.paymentStatus)" size="sm">
                 {{ getPayLabel(row.summary.paymentStatus) }}

@@ -550,9 +550,28 @@ html.dark full-calendar,
 }
 .custom-calendar .fc-daygrid-event {
   @apply border-0! bg-transparent! shadow-none! hover:shadow-none! focus:outline-none!;
+  overflow: hidden;
+  max-width: 100%;
+}
+.custom-calendar {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.custom-calendar .fc-prev-button,
+.custom-calendar .fc-next-button,
+.custom-calendar .fc-button {
+  color: #1f2937 !important;
+}
+.dark .custom-calendar .fc-prev-button,
+.dark .custom-calendar .fc-next-button,
+.dark .custom-calendar .fc-button,
+.dark .custom-calendar .fc-icon {
+  color: #f9fafb !important;
 }
 .custom-calendar .fc-daygrid-event .fc-event-main {
   @apply p-0! border-0! bg-transparent!;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .custom-calendar .fc-h-event {
   background-color: transparent;

@@ -79,7 +79,11 @@ export class AdminPaymentsComponent {
       .payments()
       .filter((p) => !p.isRefunded && p.method === 'CASH')
       .reduce((sum, p) => sum + p.amountKes, 0);
-    return { collected, outstanding, mpesa, cash };
+    const card = this.store
+      .payments()
+      .filter((p) => !p.isRefunded && p.method === 'CARD')
+      .reduce((sum, p) => sum + p.amountKes, 0);
+    return { collected, outstanding, mpesa, cash, card };
   });
 
   readonly recentTransactions = computed(() =>

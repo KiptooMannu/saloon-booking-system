@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { AfterViewInit, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import {
   BusinessSettings,
   Customer,
@@ -414,9 +414,10 @@ const LOOKBOOK_ITEMS: LookbookItem[] = [
   imports: [CommonModule, RouterModule, PublicHeaderComponent, ChatWidgetComponent],
   templateUrl: './booking-portal.component.html',
 })
-export class BookingPortalComponent implements OnInit {
+export class BookingPortalComponent implements OnInit, AfterViewInit {
   private readonly portalService = inject(PublicPortalService);
   private readonly realtimeEvents = inject(RealtimeEventsService);
+  private readonly route = inject(ActivatedRoute);
   private readonly servicesPerPage = 9;
 
   readonly loading = signal<boolean>(true);
@@ -646,6 +647,21 @@ export class BookingPortalComponent implements OnInit {
         this.realtimeStatus.set('error');
         this.realtimeError.set(error instanceof Error ? error.message : 'Realtime unavailable');
       });
+    }
+  }
+
+  ngAfterViewInit(): void {
+    const fragment = this.route.snapshot.fragment;
+    if (fragment) {
+      setTimeout(() => this.scrollToSection(fragment), 150);
+    }
+  }
+
+  scrollToSection(sectionId: string, event?: Event): void {
+    event?.preventDefault();
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { computeAppointmentPaymentSummary } from '../../../core/domain/payment-ledger.engine';
 import { SalonFlowStoreService } from '../../../core/services/salon-flow-store.service';
+import { getAvatarTone, getInitials, resolveAssetUrl } from '../../../core/utils/asset-url.utils';
 import { formatKes } from '../../../core/utils/salon-format.utils';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { BadgeComponent } from '../../../shared/components/ui/badge/badge.component';
@@ -61,11 +62,22 @@ import { InputDirective } from '../../../shared/components/ui/input/input.direct
               <tr>
                 <td class="py-3.5 pe-4">
                   <div class="flex items-center gap-3">
-                    <img
-                      [src]="row.customer.avatarUrl || '/images/user/user-05.jpg'"
-                      [alt]="row.customer.fullName"
-                      class="size-9 rounded-full object-cover border border-gray-200 dark:border-gray-700"
-                    />
+                    @if (hasCustomerAvatar(row.customer.id, row.customer.avatarUrl)) {
+                      <img
+                        [src]="resolveAssetUrl(row.customer.avatarUrl)"
+                        [alt]="row.customer.fullName"
+                        loading="lazy"
+                        (error)="onAvatarError(row.customer.id)"
+                        class="size-9 shrink-0 rounded-full object-cover border border-gray-200 dark:border-gray-700"
+                      />
+                    } @else {
+                      <span
+                        class="flex size-9 shrink-0 items-center justify-center rounded-full border border-gray-200 text-xs font-bold dark:border-gray-700"
+                        [ngClass]="getAvatarTone(row.customer.fullName)"
+                      >
+                        {{ getInitials(row.customer.fullName) }}
+                      </span>
+                    }
                     <div>
                       <p class="font-medium text-gray-900 dark:text-white">{{ row.customer.fullName }}</p>
                       @if (row.customer.isWalkInOnly) {
@@ -116,6 +128,22 @@ export class AdminCustomersComponent {
   private readonly store = inject(SalonFlowStoreService);
   readonly searchTerm = signal<string>('');
   readonly formatKes = formatKes;
+  readonly getInitials = getInitials;
+  readonly getAvatarTone = getAvatarTone;
+  readonly resolveAssetUrl = resolveAssetUrl;
+  readonly failedAvatarIds = signal<Set<string>>(new Set());
+
+  hasCustomerAvatar(id: string, url?: string | null): boolean {
+    return Boolean((url ?? '').trim()) && !this.failedAvatarIds().has(id);
+  }
+
+  onAvatarError(id: string): void {
+    this.failedAvatarIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }
 
   readonly rows = computed(() => {
     const customers = this.store.customers();

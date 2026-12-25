@@ -6,6 +6,7 @@ import { computeAppointmentPaymentSummary } from '../../../core/domain/payment-l
 import { Appointment } from '../../../core/models';
 import { CustomerService } from '../../../core/services/customer.service';
 import { SalonFlowStoreService } from '../../../core/services/salon-flow-store.service';
+import { getAvatarTone, getInitials, resolveAssetUrl } from '../../../core/utils/asset-url.utils';
 import {
   formatKes,
   getAppointmentStatusBadgeColor,
@@ -54,11 +55,20 @@ import { ButtonComponent } from '../../../shared/components/ui/button/button.com
         <!-- Customer Summary Card -->
         <div class="col-span-12 rounded-2xl border border-gray-200 bg-white p-6 xl:col-span-4 dark:border-gray-800 dark:bg-white/[0.03]">
           <div class="flex items-center gap-4">
-            <img
-              [src]="cust.avatarUrl || '/images/user/user-05.jpg'"
-              [alt]="cust.fullName"
-              class="size-16 rounded-full object-cover border border-gray-200 dark:border-gray-700"
-            />
+            @if (cust.avatarUrl) {
+              <img
+                [src]="resolveAssetUrl(cust.avatarUrl, 'images/logo/salonflow-icon.svg')"
+                [alt]="cust.fullName"
+                class="size-16 rounded-full object-cover border border-gray-200 dark:border-gray-700"
+              />
+            } @else {
+              <span
+                class="flex size-16 shrink-0 items-center justify-center rounded-full border border-gray-200 text-lg font-bold dark:border-gray-700"
+                [ngClass]="getAvatarTone(cust.fullName)"
+              >
+                {{ getInitials(cust.fullName) }}
+              </span>
+            }
             <div>
               <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ cust.fullName }}</h2>
               <p class="text-xs text-gray-500 dark:text-gray-400">{{ cust.phone }}</p>
@@ -238,6 +248,9 @@ export class AdminCustomerDetailComponent {
   internalNotes = '';
 
   readonly formatKes = formatKes;
+  readonly resolveAssetUrl = resolveAssetUrl;
+  readonly getInitials = getInitials;
+  readonly getAvatarTone = getAvatarTone;
   readonly getStatusLabel = getAppointmentStatusLabel;
   readonly getStatusColor = getAppointmentStatusBadgeColor;
   readonly getPayLabel = getPaymentStatusLabel;

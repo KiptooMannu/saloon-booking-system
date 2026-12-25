@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
+  ChangeDetectorRef,
   Component,
   computed,
   inject,
@@ -35,6 +36,7 @@ export class AdminInboxComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly employeeService = inject(EmployeeService);
   private readonly whatsAppService = inject(WhatsAppService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly employees = signal<Employee[]>([]);
   readonly employeeSearch = signal<string>('');
@@ -148,11 +150,16 @@ export class AdminInboxComponent implements OnInit, OnDestroy {
 
   selectConversation(conv: ChatConversation): void {
     this.selectedConv.set(conv);
+    this.messages.set([]);
     this.noticeMsg.set('');
     this.errorMsg.set('');
     this.chatService.subscribeConversation(conv.id);
     this.chatService.getMessages(conv.id, false).subscribe({
-      next: (msgs) => this.messages.set(msgs),
+      next: (msgs) => {
+        this.messages.set([...msgs]);
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      },
       error: (err) => this.errorMsg.set(extractApiError(err, 'Could not load messages.')),
     });
     if (conv.unreadAdminCount > 0) {

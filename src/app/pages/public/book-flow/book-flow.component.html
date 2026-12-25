@@ -84,10 +84,10 @@
             </a>
           } @else {
             <a
-              routerLink="/signin"
-              class="inline-flex h-11 items-center rounded-[10px] bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600"
+              routerLink="/track"
+              class="inline-flex h-11 items-center rounded-[10px] border border-gray-300 bg-white px-5 text-sm font-medium text-gray-800 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
             >
-              Sign In to Track Booking
+              Track Booking
             </a>
           }
           <button app-button variant="outline" type="button" (click)="bookAnother()">
@@ -106,7 +106,7 @@
         <ol class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           @for (step of [
             { num: 1, label: '1. Select Service' },
-            { num: 2, label: '2. Select Employee' },
+            { num: 2, label: '2. Select Specialist' },
             { num: 3, label: '3. Date & Time' },
             { num: 4, label: '4. Confirm' }
           ]; track step.num) {
@@ -366,7 +366,6 @@
                   id="book-date"
                   type="text"
                   [value]="selectedDate()"
-                  (change)="onDateInputChange($any($event.target).value)"
                   placeholder="YYYY-MM-DD"
                 />
               </div>
@@ -389,7 +388,13 @@
                 All times exclude existing appointments, breaks, and staff leave.
               </p>
 
-              @if (availableSlots().length > 0) {
+              @if (loadingSlots()) {
+                <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  @for (_ of [1, 2, 3, 4, 5, 6, 7, 8]; track $index) {
+                    <div class="h-10 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800"></div>
+                  }
+                </div>
+              } @else if (availableSlots().length > 0) {
                 <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   @for (slot of availableSlots(); track slot.startTime) {
                     <button
@@ -412,7 +417,7 @@
                     {{ unavailableReason() || 'No available time slots on this date.' }}
                   </p>
                   <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    Try choosing another date or selecting "Any Available Specialist".
+                    Try choosing another open date.
                   </p>
                 </div>
               }
@@ -521,7 +526,7 @@
                   [value]="promoCodeInput()"
                   (input)="promoCodeInput.set($any($event.target).value)"
                   placeholder="e.g. WELCOME10"
-                  className="flex-1 uppercase"
+                  className="flex-1 uppercase placeholder:normal-case"
                 />
                 @if (appliedPromo()?.valid) {
                   <button app-button variant="outline" type="button" (click)="removePromoCode()">Remove</button>

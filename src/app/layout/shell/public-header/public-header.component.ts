@@ -41,14 +41,14 @@ import { ThemeToggleButtonComponent } from '../../../shared/components/common/th
           @if (currentUser(); as user) {
             <a
               [routerLink]="portalRoute()"
-              class="inline-flex h-10 items-center rounded-[10px] border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/60"
+              class="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] border border-gray-300 bg-white px-3.5 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:px-4 sm:text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/60"
             >
               {{ user.fullName.split(' ')[0] }} Portal
             </a>
           } @else {
             <a
               routerLink="/signin"
-              class="inline-flex h-10 items-center rounded-[10px] border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/60"
+              class="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] border border-gray-300 bg-white px-3.5 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:px-4 sm:text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700/60"
             >
               Sign In
             </a>
@@ -56,7 +56,7 @@ import { ThemeToggleButtonComponent } from '../../../shared/components/common/th
 
           <a
             routerLink="/book"
-            class="inline-flex h-10 items-center rounded-[10px] bg-brand-500 px-4 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600 transition-colors"
+            class="inline-flex h-10 items-center whitespace-nowrap rounded-[10px] bg-brand-500 px-3.5 text-xs font-medium text-white shadow-theme-xs hover:bg-brand-600 transition-colors sm:px-4 sm:text-sm"
           >
             Book Now
           </a>

@@ -10,6 +10,7 @@ import {
 import { SalonService } from '../../../core/models';
 import { SalonFlowStoreService } from '../../../core/services/salon-flow-store.service';
 import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
+import { resolveAssetUrl as resolveAsset } from '../../../core/utils/asset-url.utils';
 import { formatDuration, formatKes } from '../../../core/utils/salon-format.utils';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { AlertComponent } from '../../../shared/components/ui/alert/alert.component';
@@ -102,6 +103,17 @@ export class AdminServicesComponent {
 
   readonly formatKes = formatKes;
   readonly formatDuration = formatDuration;
+
+  resolveAssetUrl(url: string | null | undefined): string {
+    return resolveAsset(url, 'images/cards/card-01.jpg');
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (!img || img.dataset['fallbackApplied']) return;
+    img.dataset['fallbackApplied'] = '1';
+    img.src = resolveAsset('images/cards/card-01.jpg', 'images/cards/card-01.jpg');
+  }
 
   getCategoryName(categoryId: string): string {
     return this.categories().find((c) => c.id === categoryId)?.name ?? 'General';
