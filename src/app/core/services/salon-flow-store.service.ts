@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { forkJoin, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AuthService } from './auth.service';
 import {
   Appointment,
   AuditLogEntry,
@@ -58,6 +59,7 @@ const EMPTY_SETTINGS: BusinessSettings = {
 })
 export class SalonFlowStoreService {
   private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
   private readonly stateSignal = signal<SalonFlowStateSnapshot>({
     users: [],
     passwordsByEmail: {},
@@ -91,17 +93,34 @@ export class SalonFlowStoreService {
   }
 
   refresh(): void {
+    const token = this.authService.getToken();
+    const role = this.authService.currentRole();
+    const isAdmin = Boolean(token && role === 'ADMIN');
+    const isAuthenticated = Boolean(token && role);
+
     forkJoin({
       categories: this.http.get<ServiceCategory[]>(`${environment.apiBaseUrl}/categories`).pipe(catchError(() => of([]))),
       services: this.http.get<SalonService[]>(`${environment.apiBaseUrl}/services`).pipe(catchError(() => of([]))),
       employees: this.http.get<Employee[]>(`${environment.apiBaseUrl}/employees`).pipe(catchError(() => of([]))),
-      customers: this.http.get<Customer[]>(`${environment.apiBaseUrl}/customers`).pipe(catchError(() => of([]))),
-      appointments: this.http.get<Appointment[]>(`${environment.apiBaseUrl}/appointments`).pipe(catchError(() => of([]))),
-      payments: this.http.get<PaymentRecord[]>(`${environment.apiBaseUrl}/payments`).pipe(catchError(() => of([]))),
+      customers: isAdmin
+        ? this.http.get<Customer[]>(`${environment.apiBaseUrl}/customers`).pipe(catchError(() => of([])))
+        : of([] as Customer[]),
+      appointments: isAuthenticated
+        ? this.http.get<Appointment[]>(`${environment.apiBaseUrl}/appointments`).pipe(catchError(() => of([])))
+        : of([] as Appointment[]),
+      payments: isAdmin
+        ? this.http.get<PaymentRecord[]>(`${environment.apiBaseUrl}/payments`).pipe(catchError(() => of([])))
+        : of([] as PaymentRecord[]),
       reviews: this.http.get<Review[]>(`${environment.apiBaseUrl}/reviews`).pipe(catchError(() => of([]))),
-      notifications: this.http.get<NotificationLog[]>(`${environment.apiBaseUrl}/notifications`).pipe(catchError(() => of([]))),
-      auditLogs: this.http.get<AuditLogEntry[]>(`${environment.apiBaseUrl}/admin/audit-logs`).pipe(catchError(() => of([]))),
-      settings: this.http.get<BusinessSettings>(`${environment.apiBaseUrl}/settings`).pipe(catchError(() => of(EMPTY_SETTINGS))),
+      notifications: isAuthenticated
+        ? this.http.get<NotificationLog[]>(`${environment.apiBaseUrl}/notifications`).pipe(catchError(() => of([])))
+        : of([] as NotificationLog[]),
+      auditLogs: isAdmin
+        ? this.http.get<AuditLogEntry[]>(`${environment.apiBaseUrl}/admin/audit-logs`).pipe(catchError(() => of([])))
+        : of([] as AuditLogEntry[]),
+      settings: isAdmin
+        ? this.http.get<BusinessSettings>(`${environment.apiBaseUrl}/settings`).pipe(catchError(() => of(EMPTY_SETTINGS)))
+        : of(EMPTY_SETTINGS),
     }).subscribe((snapshot) => {
       this.stateSignal.set({ users: [], passwordsByEmail: {}, ...snapshot });
     });
